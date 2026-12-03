@@ -1,11 +1,11 @@
 ---
 id: PLMCP-118
 title: Refuse text with lone surrogates in the other write tools with a reason
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-24T21:58:48Z'
-updated_date: '2026-11-25T18:47:59Z'
+updated_date: '2026-12-03T16:37:49Z'
 labels:
   - tools
 dependencies: []
@@ -22,16 +22,16 @@ A lone surrogate cannot be sent, and a tool that passes one on ends with an inte
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Every write tool that takes free text refuses lone surrogates with a reason, also over stdio; a sweep over the tool surface shows it
-- [ ] #2 Nothing is sent before the refusal
+- [x] #1 Every write tool that takes free text refuses lone surrogates with a reason, also over stdio; a sweep over the tool surface shows it
+- [x] #2 Nothing is sent before the refusal
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Tests written first (red, then green) at every test level the change touches
-- [ ] #2 just check passes locally and all required CI checks are green on the PR
-- [ ] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
-- [ ] #4 Merged to main through the task's own pull request
+- [x] #1 Tests written first (red, then green) at every test level the change touches
+- [x] #2 just check passes locally and all required CI checks are green on the PR
+- [x] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
+- [x] #4 Merged to main through the task's own pull request
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -54,4 +54,12 @@ Deliberate: the messages of PLMCP-108 for a file name and a version label over t
 decision-110 (proposed) records the filter of standard input. Its tests moved to tests/test_stdin.py (line ends, partial reads, end of input, long lines, child processes) and run in the hosted Windows job with the stdio sweep; no behaviour changed.
 
 Independent review: a line the SDK rejects is never run (before, a cleaned line could be: an invalid byte, escapes without hex digits, a surrogate outside the arguments). A property test compares with the SDK's own parser, and the wire test sends such lines. Tests that pinned the wrong behaviour were corrected. Other requests are refused by a method nobody has. Ctrl-C three times deadlocked; the stream is not closed any more (compared with the server without the filter, 1 to 3 times). Lines without a surrogate escape skip the callbacks, none is kept. Found: the server does not start on Windows on main (os.O_CLOEXEC in services/upload_listing.py), so only the line logic is tested there. PLMCP-121 is the follow-up of PLMCP-117.
+
+Finalized after merge (#189, 60f9195). AC1: tests/tools/test_text_refusal.py sweeps every free text place of every tool from the offered schemas, HTTP and stdio variants and on the wire of a real stdio process, with a self-test; tests/test_stdin.py covers the filter. AC2: the sweep asserts no port call. decision-110 is accepted. Evidence (2026-12-03): CI green on the PR head; E2E full suite green on main 3b0b740 (run 45855183087), the commit released as 0.5.0.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+One middleware refuses a lone surrogate anywhere in the arguments of any tool before validation, naming the place and sending nothing to Paperless; over stdio a filter turns such lines into refusable requests instead of dropped ones (decision-110). Merged in #189.
+<!-- SECTION:FINAL_SUMMARY:END -->

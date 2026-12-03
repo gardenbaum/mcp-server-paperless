@@ -3,11 +3,11 @@ id: PLMCP-117
 title: >-
   Bound what comes after the end of a compressed stream in the other streamed
   reads
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-24T21:58:47Z'
-updated_date: '2026-11-25T18:19:37Z'
+updated_date: '2026-12-03T16:37:49Z'
 labels:
   - safety
 dependencies: []
@@ -24,16 +24,16 @@ httpx2's gzip and deflate decoders keep data after the end of the stream and cop
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Streamed downloads and the error bodies of every streamed read take bounded memory whatever follows the end of a compressed stream, shown by the memory of a process
-- [ ] #2 Files that Paperless sends, also compressed, are read as before
+- [x] #1 Streamed downloads and the error bodies of every streamed read take bounded memory whatever follows the end of a compressed stream, shown by the memory of a process
+- [x] #2 Files that Paperless sends, also compressed, are read as before
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Tests written first (red, then green) at every test level the change touches
+- [x] #1 Tests written first (red, then green) at every test level the change touches
 - [ ] #2 just check passes locally and all required CI checks are green on the PR
-- [ ] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
-- [ ] #4 Merged to main through the task's own pull request
+- [x] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
+- [x] #4 Merged to main through the task's own pull request
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -55,4 +55,12 @@ Deliberate changes: stream and download no longer read on after the end; a raw d
 main merged (PLMCP-83.2 to 83.4): post_json shares the error body path, in the memory cases with its error body. A 200 body that cannot be unpacked is a typed unexpected answer in download and stream_post too (was an internal error; 10 tests red first).
 
 Codex on #188: a raw deflate body that starts like a zlib header was refused, httpx2 reads it. A body counts as zlib only if its first piece unpacks as such (3 tests red first).
+
+Finalized after merge (#188, 3da50c7). AC1: tests/adapter/test_compressed_streams.py measures the memory of a child process for download, stream, stream_post and their error bodies (all under 8 MB). AC2: files in 11 packings and 4 cuts, and the E2E test in tests/e2e/test_client.py reads the same file as identity, gzip and zstd from Paperless. DoD 2 left unchecked: the CI run on the PR head f7b1945 was cancelled, not green; the code is green in CI on main afterwards (80fd1e6, 3b0b740) and in the E2E full suite on 3b0b740 (run 45855183087).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Every streamed read ends a gzip or deflate body at the end of its stream (paperless/unpacking.py decoded()), so memory stays bounded whatever follows; error bodies are cut to 64 KiB as they arrive. Merged in #188. Follow-up: PLMCP-121 (multi-member bodies).
+<!-- SECTION:FINAL_SUMMARY:END -->
