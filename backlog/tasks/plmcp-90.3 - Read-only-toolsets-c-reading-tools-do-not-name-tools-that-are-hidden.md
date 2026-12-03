@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-25T14:52:30Z'
-updated_date: '2026-11-25T18:53:08Z'
+updated_date: '2026-12-03T16:37:57Z'
 labels: []
 dependencies:
   - PLMCP-90.1
@@ -29,18 +29,18 @@ Owner, 2026-11-25 (relayed by the main agent): 'alles wie von dir empfohlen' (al
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 With a toolset selected read-only, the description and the schemas of its reading tools name no hidden tool: run_saved_view, get_saved_view, list_users, list_groups, list_trash, get_trash_entry, get_trashed_file, list_share_links, list_share_bundles, list_workflows, get_app_config, list_tasks, explain_workflow and get_task_overview
+- [x] #1 With a toolset selected read-only, the description and the schemas of its reading tools name no hidden tool: run_saved_view, get_saved_view, list_users, list_groups, list_trash, get_trash_entry, get_trashed_file, list_share_links, list_share_bundles, list_workflows, get_app_config, list_tasks, explain_workflow and get_task_overview
 - [x] #2 The passages that depend on another tool are marked as such; what else a description says stays, and with every tool offered the texts are as before
-- [ ] #3 A test over every toolset fails when a reading tool names a hidden tool, so that a new tool cannot be missed; stdio, HTTP and both protocol eras are covered
+- [x] #3 A test over every toolset fails when a reading tool names a hidden tool, so that a new tool cannot be missed; stdio, HTTP and both protocol eras are covered
 - [ ] #4 The rest (writing tools that name tools of another toolset, and results, hints and confirmation texts) is costed and put to the owner, who decides; criterion 3 of PLMCP-90.1 is ticked only when the owner says it is met
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Tests written first (red, then green) at every test level the change touches
-- [ ] #2 just check passes locally and all required CI checks are green on the PR
-- [ ] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
-- [ ] #4 Merged to main through the task's own pull request
+- [x] #1 Tests written first (red, then green) at every test level the change touches
+- [x] #2 just check passes locally and all required CI checks are green on the PR
+- [x] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
+- [x] #4 Merged to main through the task's own pull request
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -65,4 +65,6 @@ Deliberate: the read-only surface snapshot shrinks (15 tools, descriptions only)
 Cost of the rest for the owner (main 79e7d1e, over HTTP, everything on; nothing built): (1) writing tools: 31 of 63 name another writing tool, 43 references in descriptions, 6 in parameters, 19 in output schemas (one reference = one name per tool and place); the sentences of the descriptions are 40, 7887 of 81839 bytes; 18 of them name a tool of another toolset, the case of core:read,bulk. The passages and the transform exist, so this is the table (about 70 passages or fewer), no new mechanism; the texts of the confirmations are not touched by it. (2) runtime texts: string constants with such a name, docstrings left out: 42 in services (23 files), 11 in domain, 2 in paperless, 10 in tools; they reach results, hints and confirmation texts, and some of the last are descriptions counted above. A service does not know the selection: it would have to be passed in, or cut at the boundary. Confirmation texts would get variants and snapshots. (3) reading tools that name a disabled reading tool: not counted.
 
 Correction: 12 mutants were run, not 13: 9 killed at once, 3 closed.
+
+Merged in #192 (9331d27). AC1 and AC3: tests/tools/test_hidden_names.py over every toolset read-only, server-wide read-only and each disabled writing tool, with tests/e2e/test_http.py and test_stdio.py for the transports; CI green on the PR head, E2E full suite green on main 3b0b740 (run 45855183087). AC4 stays open: the cost of the rest is in the notes above and was put to the owner again on 2026-12-03; the task stays In Progress until the owner decides.
 <!-- SECTION:NOTES:END -->

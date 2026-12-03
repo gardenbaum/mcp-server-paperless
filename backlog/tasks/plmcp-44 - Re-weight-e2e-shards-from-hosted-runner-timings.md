@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-17T09:24:00Z'
-updated_date: '2026-11-24T09:10:08Z'
+updated_date: '2026-12-03T16:38:23Z'
 labels: []
 dependencies: []
 priority: low
@@ -70,6 +70,8 @@ After the merge of PLMCP-82 (2026-11-23): refresh the weights of tests/e2e/test_
 2026-11-24: run 45357325758 hit the 25-minute guard at 97 % of shard 3. Weights and HOSTED_SECONDS refreshed as the median of four runs (45349506723, 45349964929, 45353668848, 45355735636; 2967 s in all), four shards and up to four tier parts (decision-58); predicted 743 s per shard. Test first: the new HOSTED_SECONDS made the split test red (1000/789/1183 s), then the weights; the new weights made the cross-cutting tier test red (528 s per part), then four parts. AC 1 is judged on the next main runs.
 
 AC 1 says three shards; since decision-58 it is judged on the four. The table sums to 2972 s (about 2970). Review of 4354b9d: one wording of decision-58 and stale comments fixed; medians recomputed from the logs by the reviewer. Two of the four runs are dispatched branch runs (decision-58 says so).
+
+2026-12-03: since decision-114 the full suite runs in ten shards, so AC 1 ('three shards') is judged on the ten. Two green e2e-full runs on main with ten shards, job durations of the shards including stack start (test seconds not derived): run 45855183087 (3b0b740) 437 to 873 s, max/min 2.0; run 45854636911 (c7518d0) 407 to 1178 s, max/min 2.89. AC 1 is not met, and by the controller's rule above the follow-up is cutting the variance, not re-weighting. Put to the owner on 2026-12-03: keep the task open for that, or close AC 1 as not reachable by weights (a criterion change, the owner's decision).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
