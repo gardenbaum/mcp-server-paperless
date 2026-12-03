@@ -236,7 +236,7 @@ docker run -d --name mcp-server-paperless -p 127.0.0.1:8001:8000 \
     -e PAPERLESS_TOKEN=your-api-token \
     -e PAPERLESS_MCP_HTTP_AUTH_TOKENS="$MCP_TOKEN" \
     -e PAPERLESS_MCP_HTTP_ALLOWED_HOSTS=localhost \
-    ghcr.io/gardenbaum/mcp-server-paperless:0.4.0
+    ghcr.io/gardenbaum/mcp-server-paperless:0.5.0
 
 claude mcp add --transport http paperless http://127.0.0.1:8001/mcp \
     --header "Authorization: Bearer $MCP_TOKEN"
@@ -318,7 +318,7 @@ them.
 | `PAPERLESS_URL` | Base URL of your Paperless instance (required) |
 | `PAPERLESS_TOKEN` | Paperless API token (required) |
 | `PAPERLESS_PUBLIC_URL` | Base URL for links shown to you, if it differs from `PAPERLESS_URL` |
-| `PAPERLESS_MCP_TOOLSETS` | Toolsets to offer, comma-separated, or `all` (default `core,ai`); `name:read` offers a toolset only for reading (after 0.4.0) |
+| `PAPERLESS_MCP_TOOLSETS` | Toolsets to offer, comma-separated, or `all` (default `core,ai`); `name:read` offers a toolset only for reading (from 0.5.0) |
 | `PAPERLESS_MCP_READ_ONLY` | `true` to offer only tools that change nothing |
 | `PAPERLESS_MCP_REQUIRE_DIALOG` | `true` to let only an accepted dialog confirm, never `confirm=true` |
 | `PAPERLESS_MCP_DISABLED_TOOLS` | Tools never offered, by name |
