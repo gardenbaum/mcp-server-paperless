@@ -111,6 +111,9 @@ LEFT_OUT = {
 # Settings newer than the pinned release, each with the pin that ignores it: offering one before
 # the pin knows it would fail open. The entry stops counting as soon as the pin is raised.
 TOO_NEW: dict[str, str] = {}
+# Words of the option Toolsets that only a newer release understands, each with that release: the
+# option and the plugin README name one exactly when the pin knows it (decision-97).
+KNOWN_FROM: dict[str, str] = {"name:read": "0.5.0"}
 FENCE = re.compile(r"^```.*?^```", re.MULTILINE | re.DOTALL)
 
 
@@ -233,6 +236,42 @@ def test_the_check_notices_a_new_setting_and_a_raised_pin() -> None:
     assert unexplained(known, {"URL"}, {"NEW": "1.0.0"}, "1.0.0") == set()
     assert unexplained(known, {"URL"}, {"NEW": "1.0.0"}, "1.1.0") == {"NEW"}
     assert unexplained(known, {"URL", "NEW"}, {}, "1.1.0") == set()
+
+
+def release(version: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in version.split("."))
+
+
+def misplaced(texts: dict[str, str], known_from: dict[str, str], pin: str) -> set[tuple[str, str]]:
+    """Each place and word named before the pin knows it, or not named once it does."""
+    return {
+        (place, word)
+        for word, first in known_from.items()
+        for place, text in texts.items()
+        if (word in text) != (release(pin) >= release(first))
+    }
+
+
+def test_the_option_toolsets_names_a_suffix_exactly_when_the_pin_knows_it() -> None:
+    option = options()["paperless_mcp_toolsets"]
+    texts = {
+        "manifest": str(option["description"]),
+        "readme": dict(option_rows())[str(option["title"])],
+    }
+
+    assert misplaced(texts, KNOWN_FROM, str(manifest(CLAUDE)["version"])) == set()
+
+
+def test_the_check_notices_a_suffix_named_too_early_or_left_out() -> None:
+    named = {"a": "core or core:read"}
+    silent = {"a": "core"}
+    rule = {"core:read": "0.9.0"}
+
+    assert misplaced(named, rule, "0.8.9") == {("a", "core:read")}
+    assert misplaced(named, rule, "0.9.0") == set()
+    assert misplaced(named, rule, "0.10.0") == set()
+    assert misplaced(silent, rule, "0.10.0") == {("a", "core:read")}
+    assert misplaced(silent, rule, "0.8.9") == set()
 
 
 def test_the_plugin_readme_states_the_number_of_options() -> None:
