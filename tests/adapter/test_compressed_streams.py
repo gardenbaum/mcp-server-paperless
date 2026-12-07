@@ -22,6 +22,7 @@ from mcp_server_paperless.domain.errors import (
 )
 from mcp_server_paperless.paperless.client import ERROR_BODY_LIMIT, PaperlessClient, opened
 from mcp_server_paperless.paperless.errors import AI_DISABLED_BODY
+from mcp_server_paperless.paperless.unpacking import PIECE
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -147,7 +148,10 @@ def test_a_hostile_compressed_body_takes_little_memory_of_the_process(read: str,
         assert told == "UpstreamUnavailable"
     elif "json" in read:
         assert told == "AnswerCompressed"
-    elif how in {"gzip", "deflate", "members", "inner", "outer", "inner of zstd", "skipped"}:
+    elif how == "members":  # every member is read (PLMCP-121), within the limit of each read
+        whole = "a small file" * 2000 * 128
+        assert told == {"download": "", "post": whole[:1000], "stream": whole}[read]
+    elif how in {"gzip", "deflate", "inner", "outer", "inner of zstd", "skipped"}:
         assert told == "a small file"  # what follows the end is not read, as before
 
 
@@ -173,6 +177,7 @@ PACKERS: dict[str, tuple[str, Callable[[bytes], bytes]]] = {
     "none": ("", bytes),
     "identity": ("identity", bytes),
     "gzip": ("gzip", gzip.compress),
+    "gzip members": ("gzip", lambda data: gzip.compress(data[:9]) + gzip.compress(data[9:])),
     "GZIP": (" GZIP ", gzip.compress),
     "zlib": ("deflate", zlib.compress),
     "raw": ("Deflate", raw),
@@ -246,6 +251,34 @@ async def test_what_follows_the_end_is_left_out_and_not_read_on(read: str, how: 
 
     assert body.pulled == 2
     assert body.closed
+
+
+@pytest.mark.parametrize("read", list(READS))
+async def test_a_member_that_ends_on_a_full_piece_is_followed_once(read: str) -> None:
+    """The next member is unpacked once, also when the one before ends a piece of 1 MiB."""
+    first = b"a" * (2 * PIECE)
+    answer = httpx2.Response(
+        200,
+        headers={"Content-Encoding": "gzip"},
+        stream=Chunks(gzip.compress(first) + gzip.compress(b"b")),
+    )
+    client, _ = streaming(lambda _: answer)
+
+    assert await READS[read](client) == first + b"b"
+
+
+@pytest.mark.parametrize("read", list(READS))
+@pytest.mark.parametrize("after", [b"\x1fx", b"\x1f"], ids=["junk", "a first byte then junk"])
+async def test_junk_after_a_member_ends_the_read_also_if_it_starts_like_one(
+    read: str, after: bytes
+) -> None:
+    answer, body = answered("gzip", b"text", 10**9)
+    body.chunks += (after, b"x\x8b" + gzip.compress(b"more"), b"more")
+    client, _ = streaming(lambda _: answer)
+
+    assert await READS[read](client) == b"text"
+
+    assert body.pulled == (3 if after == b"\x1f" else 2)
 
 
 @pytest.mark.parametrize("read", list(READS))
