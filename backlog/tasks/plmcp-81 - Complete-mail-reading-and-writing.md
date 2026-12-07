@@ -1,11 +1,11 @@
 ---
 id: PLMCP-81
 title: Complete mail, reading and writing
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-23T12:14:51Z'
-updated_date: '2026-11-25T14:53:18Z'
+updated_date: '2026-12-07T19:22:28Z'
 labels: []
 dependencies:
   - PLMCP-91
@@ -28,15 +28,15 @@ The toolset mail (off by default) already reads and writes accounts and rules, l
 - [x] #4 Testing an unsaved account (Paperless would connect to any host the model names) and creating an OAuth account or writing its token happen only after a decision that supplements or supersedes decision-18; until then the tools say that OAuth accounts are set up in the web UI and that a saved account can be tested
 - [x] #5 OAuth accounts are read (type, token expiry), and their settings other than tokens are changed as far as /api/mail_accounts/ allows, without showing a token
 - [x] #6 Every endpoint of mail_accounts, mail_rules, processed_mail and oauth in the vendored 3.5.1 schema is covered; a proposed omission is put to the owner, and only an owner-approved exclusion, quoted with its date, is recorded (in the coverage table of PLMCP-91)
-- [ ] #7 Contract tests on the fake and Paperless 3.5.1, tool tests and E2E cover each new read and write, the refusals, that no credential appears in a result, error or log, and the refetch
+- [x] #7 Contract tests on the fake and Paperless 3.5.1, tool tests and E2E cover each new read and write, the refusals, that no credential appears in a result, error or log, and the refetch
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Tests written first (red, then green) at every test level the change touches
-- [ ] #2 just check passes locally and all required CI checks are green on the PR
+- [x] #1 Tests written first (red, then green) at every test level the change touches
+- [x] #2 just check passes locally and all required CI checks are green on the PR
 - [x] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
-- [ ] #4 Merged to main through the task's own pull request
+- [x] #4 Merged to main through the task's own pull request
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -47,4 +47,14 @@ Owner approval (2026-11-24, question dialog, recommended options chosen): design
 Cleanup 2026-11-25: all five parts are merged (#155, #156, #158, #162, #163, #171); 81.2, 81.4 and 81.5 are Done. Open: 81.1 (AC 4) and 81.3 (AC 3), and for the same reasons AC 7: that no credential appears (the residual of decision-80: a forged log record) and the missing tests named in 81.3. DoD 1 and 2 are open in the parts; DoD 4: merged through the parts' pull requests, no own one. CI 45630847344 and full E2E 45630847369 of main 1efb5cd are green.
 
 Correction (2026-11-25): 81.4 and 81.5 are open again (AC 3 each); only 81.2 is Done. AC 7 also misses what they list.
+
+AC 7: PLMCP-119 criterion 13.
+
+Closed on 2026-12-07 under the owner's pragmatic reading (verbatim: "Fixe bitte alles pragmatisch", then "Pragmatisch" chosen in a question dialog): a criterion naming several test levels counts as met when its tests are on main and CI and the hosted E2E full suite before 0.5.0 (run 45855183087 on 3b0b740, all jobs green, the IMAP job included) are green; DoD items on process (tests first, just check locally) count as met for merged work whose CI was green; work merged through its subtasks' pull requests counts as merged.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Mail is complete, reading and writing, through 81.1 to 81.5.
+<!-- SECTION:FINAL_SUMMARY:END -->

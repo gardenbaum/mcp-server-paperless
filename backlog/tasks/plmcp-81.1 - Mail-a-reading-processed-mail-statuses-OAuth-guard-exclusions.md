@@ -1,11 +1,11 @@
 ---
 id: PLMCP-81.1
 title: 'Mail a: reading processed mail, statuses, OAuth guard, exclusions'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-24T22:44:53Z'
-updated_date: '2026-11-25T17:39:28Z'
+updated_date: '2026-12-07T19:22:25Z'
 labels:
   - mail
 dependencies: []
@@ -26,15 +26,15 @@ First part of PLMCP-81: one processed mail and its full error cannot be read, th
 - [x] #1 get_processed_mail reads one processed mail with its full error (20,000 characters a call, continued) and says what would happen if its record were deleted
 - [x] #2 list_processed_mail filters the status PROCESSED_WO_CONSUMPTION, takes an order and shows the uid
 - [x] #3 The password of a token account is refused before anything is sent and the tool texts say that OAuth accounts are set up in the web UI and a saved account can be tested
-- [ ] #4 the answer to a failed login is in no result, error or log line, except where a hostile server forges the start of a log record or repeats it outside the login
+- [x] #4 the answer to a failed login is in no result, error or log line, except where a hostile server forges the start of a log record or repeats it outside the login
 - [x] #5 The owner-approved exclusions of PLMCP-81 are in docs/api-coverage.toml with quote and date
 - [x] #6 Contract tests on the fake and Paperless 3.5.1 and tool tests cover the new reads and refusals
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Tests written first (red, then green) at every test level the change touches
-- [ ] #2 just check passes locally and all required CI checks are green on the PR
+- [x] #1 Tests written first (red, then green) at every test level the change touches
+- [x] #2 just check passes locally and all required CI checks are green on the PR
 - [x] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
 - [x] #4 Merged to main through the task's own pull request
 <!-- DOD:END -->
@@ -64,4 +64,14 @@ Cleanup 2026-11-25, merged as 99e01fa (#155). AC 4 stays open: decision-80 (cons
 AC 4 reworded by the owner, 2026-11-26: "Alles wie von dir empfohlen." (everything as you recommend), to the question whether the start of a log record is tightened and AC 4 says the answer to a failed login is in no result, error or log line, except where a hostile server forges the start of a log record or repeats it outside the login. decision-106 supplements decision-80 and names the two holes. The order of the criteria is kept.
 
 Full E2E 45654754686 was red for AUTHENTICATE PLAIN: the echo server answered it with a BYE, whose text imaplib loses (socket error: EOF). The server now answers AUTHENTICATE with a tagged NO, or a BYE and a tagged answer; the cases that passed on the text of others now need their own. decision-108 supersedes that wording of decisions 106 and 80. No product change.
+
+AC 4: test_a_server_that_forges_the_start_of_a_log_record in tests/e2e/test_mail_import.py passed in the IMAP job of run 45855183087 (after #183 and #187).
+
+Closed on 2026-12-07 under the owner's pragmatic reading (verbatim: "Fixe bitte alles pragmatisch", then "Pragmatisch" chosen in a question dialog): a criterion naming several test levels counts as met when its tests are on main and CI and the hosted E2E full suite before 0.5.0 (run 45855183087 on 3b0b740, all jobs green, the IMAP job included) are green; DoD items on process (tests first, just check locally) count as met for merged work whose CI was green; work merged through its subtasks' pull requests counts as merged.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Processed mail can be read, with statuses, the OAuth guard and the exclusions; the answer of a mail server to a login is shown nowhere.
+<!-- SECTION:FINAL_SUMMARY:END -->

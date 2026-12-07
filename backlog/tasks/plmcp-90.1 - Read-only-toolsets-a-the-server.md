@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-25T12:22:10Z'
-updated_date: '2026-11-25T16:27:20Z'
+updated_date: '2026-12-07T19:15:33Z'
 labels: []
 dependencies: []
 parent_task_id: PLMCP-90
@@ -73,4 +73,6 @@ AC 5: full hosted E2E 45639073065 on 2bec926 green in all ten jobs (live contrac
 Cleanup 2026-11-25, criteria read literally (every item at every named level). Merged as 205e78f (#170). Runs: full hosted E2E 45639073065 on 2bec926 green in all ten jobs, CI 45646896491 of 205e78f green. AC 3 stays open (PLMCP-90.3). AC 5, missing: contract tests of downloads, prompts and the error messages of a wrong selection; E2E of the downloads of a read-only toolset. Proven: mixed selections at every level; downloads and prompts in tool tests over stdio and HTTP on both eras; prompts and error messages in E2E. DoD 2 stays open: no local run of the whole just check is recorded, and the check jobs of the last head of #170 were cancelled by its merge.
 
 Read literally, AC 5 also misses the error messages of a wrong selection in tool tests over stdio and HTTP on both protocol eras. The missing tests are in PLMCP-120.
+
+Owner, 2026-12-07, verbatim: "1 und 2 wie empfohlen" (1 and 2 as recommended): the rest after PLMCP-90.3 is not built, so criterion 3 stays unticked on purpose; writing tools, results and confirmation texts may still name a hidden tool, which cannot be called (docs/configuration.md says so).
 <!-- SECTION:NOTES:END -->

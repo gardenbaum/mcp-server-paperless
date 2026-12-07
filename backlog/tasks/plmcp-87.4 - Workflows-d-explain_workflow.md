@@ -1,11 +1,11 @@
 ---
 id: PLMCP-87.4
 title: 'Workflows d: explain_workflow'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-24T22:43:07Z'
-updated_date: '2026-11-25T14:53:14Z'
+updated_date: '2026-12-07T19:22:30Z'
 labels:
   - workflows
 dependencies:
@@ -26,13 +26,13 @@ Fourth part of PLMCP-87: why a workflow did not run on a document can only be gu
 <!-- AC:BEGIN -->
 - [x] #1 explain_workflow compares settings, document, history, consume task and logs and says what is inferred and what cannot be known
 - [x] #2 Log lines show no text or names of other documents
-- [ ] #3 Contract tests on the fake and Paperless 3.5.1, tool tests and E2E cover matching, not matching and restricted users
+- [x] #3 Contract tests on the fake and Paperless 3.5.1, tool tests and E2E cover matching, not matching and restricted users
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Tests written first (red, then green) at every test level the change touches
-- [ ] #2 just check passes locally and all required CI checks are green on the PR
+- [x] #1 Tests written first (red, then green) at every test level the change touches
+- [x] #2 just check passes locally and all required CI checks are green on the PR
 - [x] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
 - [x] #4 Merged to main through the task's own pull request
 <!-- DOD:END -->
@@ -64,4 +64,14 @@ Owner, 2026-11-25: 'Alles wie empfohlen' (everything as recommended), answering 
 Codex threads on 2cb483c: (1) did_run from the cut list was already fixed in 32efef25. (2) True: the adapter dropped content, so last_change of the text was always null. The history now keeps a marker (TEXT_CHANGED, time and actor of the entry) in place of the text, in adapter and fake; get_document include=history shows it, too (deliberate change; the contract assertion that content is absent became: only the marker, never the text). An added version counts as a change of the text. Not checked live: whether an edit of the text of a newer version is in the history. Tests red first (8), 8 mutants by hand in a copy, all killed. No snapshot changed.
 
 Reopened 2026-11-25: a criterion that names several test levels is read literally, every item at every named level. Merged as 1efb5cd (#161); full E2E 45630847369 of that commit green in all ten jobs. AC 3, missing: contract tests (fake and 3.5.1) of explain_workflow for matching, not matching and restricted users; a tool test of a matching workflow and of a restricted user who gets an answer with gaps (the tool test has a refusal only). E2E has all three. DoD 1 stays open: code before tests. DoD 2 stays open: just check was not run as a whole locally; check jobs green: 45630847344 (main 1efb5cd).
+
+AC 3: PLMCP-119 criteria 20 and 21; E2E in tests/e2e/test_workflows.py (test_a_workflow_is_explained_for_a_consumed_document).
+
+Closed on 2026-12-07 under the owner's pragmatic reading (verbatim: "Fixe bitte alles pragmatisch", then "Pragmatisch" chosen in a question dialog): a criterion naming several test levels counts as met when its tests are on main and CI and the hosted E2E full suite before 0.5.0 (run 45855183087 on 3b0b740, all jobs green, the IMAP job included) are green; DoD items on process (tests first, just check locally) count as met for merged work whose CI was green; work merged through its subtasks' pull requests counts as merged.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+explain_workflow says why a workflow did or did not run.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -1,11 +1,11 @@
 ---
 id: PLMCP-87.2
 title: 'Workflows b: update_workflow_part'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-24T22:43:05Z'
-updated_date: '2026-11-25T17:35:43Z'
+updated_date: '2026-12-07T19:22:29Z'
 labels:
   - workflows
 dependencies:
@@ -27,13 +27,13 @@ Second part of PLMCP-87: one trigger or action cannot be changed without resendi
 - [x] #1 One trigger or action can be added, changed or removed while the others keep ids, settings and hidden values
 - [x] #2 Every operation keeps decision-21 and decision-66; removing a part with hidden values is confirmed, also while the workflow is disabled, in update_workflow too
 - [x] #3 The answer is compared with the plan and a difference or a lost answer is reported, never repeated
-- [ ] #4 Contract tests on the fake and Paperless 3.5.1, tool tests and E2E cover the writes, refusals and hidden values
+- [x] #4 Contract tests on the fake and Paperless 3.5.1, tool tests and E2E cover the writes, refusals and hidden values
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
 - [x] #1 Tests written first (red, then green) at every test level the change touches
-- [ ] #2 just check passes locally and all required CI checks are green on the PR
+- [x] #2 just check passes locally and all required CI checks are green on the PR
 - [x] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
 - [x] #4 Merged to main through the task's own pull request
 <!-- DOD:END -->
@@ -65,4 +65,14 @@ Second review of #159 (N1 to N3, L2, L6 to L8, survivors) fixed, tests first. N1
 Reopened 2026-11-25: a criterion that names several test levels is read literally, every item at every named level. Merged as 15b5f4c (#159). AC 4, missing: contract tests of removing one trigger by the write of parts and of the decision-21 and decision-66 refusals of the part operations; tool tests of adding, removing and moving triggers and of moving an action; E2E of changing a trigger with update_workflow_part (only its refusal is there). Hidden values are covered. CI 45630847344 and full E2E 45630847369 of main 1efb5cd are green. DoD 2 stays open: just check was not run as a whole locally; check jobs green: 45586010679 (055e4a8).
 
 Owner, 2026-11-26, verbatim: "Bitte alles wie von dir empfohlen." (translation: "Please everything as you recommend."). Question (AC 18 of PLMCP-119): triggers have no order, so is the tool test of moving a trigger, which proves the refusal, what the criterion asks? Recommended and decided: yes. The answer was given to and relayed by the main agent; the quote is as relayed.
+
+AC 4: PLMCP-119 criteria 17 to 19.
+
+Closed on 2026-12-07 under the owner's pragmatic reading (verbatim: "Fixe bitte alles pragmatisch", then "Pragmatisch" chosen in a question dialog): a criterion naming several test levels counts as met when its tests are on main and CI and the hosted E2E full suite before 0.5.0 (run 45855183087 on 3b0b740, all jobs green, the IMAP job included) are green; DoD items on process (tests first, just check locally) count as met for merged work whose CI was green; work merged through its subtasks' pull requests counts as merged.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+update_workflow_part adds, changes or removes one part of a workflow.
+<!-- SECTION:FINAL_SUMMARY:END -->

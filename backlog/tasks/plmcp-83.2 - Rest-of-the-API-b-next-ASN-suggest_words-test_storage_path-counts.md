@@ -1,11 +1,11 @@
 ---
 id: PLMCP-83.2
 title: 'Rest of the API b: next ASN, suggest_words, test_storage_path, counts'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-25T14:42:17Z'
-updated_date: '2026-11-25T17:48:55Z'
+updated_date: '2026-12-07T19:22:34Z'
 labels: []
 dependencies:
   - PLMCP-83.1
@@ -31,10 +31,10 @@ Second part of PLMCP-83: the next archive serial number, word suggestions, tryin
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Tests written first (red, then green) at every test level the change touches
-- [ ] #2 just check passes locally and all required CI checks are green on the PR
+- [x] #1 Tests written first (red, then green) at every test level the change touches
+- [x] #2 just check passes locally and all required CI checks are green on the PR
 - [x] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
-- [ ] #4 Merged to main through the task's own pull request
+- [x] #4 Merged to main through the task's own pull request
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -55,4 +55,14 @@ Independent review, closed test first: M1 the rendered path was read unbounded (
 The owner was asked to accept three points: the field name `next_asn` (instead of `next_archive_serial_number`), that `test_storage_path` refuses documents that refer to anything the caller may not see, and that the update check counts an unset PAPERLESS_ENABLE_UPDATE_CHECK ("default") as allowed. The owner decided on 2026-11-26: "Bitte alles wie von dir empfohlen." (please everything as recommended by you); the recommendation was to accept all three.
 
 Criteria proven: full hosted E2E 45661300031 on 21cdf55c, all ten jobs green (contract tests on Paperless 3.5.1 and E2E of parts b, c and d, which that head contains). Definition of Done: tests first is left open for single tests written with or after their code (guard test, mutant kills); just check was not run as a whole locally; merge open.
+
+Merged in #173; E2E of parts b to d green in run 45661300031 and in the release run 45855183087.
+
+Closed on 2026-12-07 under the owner's pragmatic reading (verbatim: "Fixe bitte alles pragmatisch", then "Pragmatisch" chosen in a question dialog): a criterion naming several test levels counts as met when its tests are on main and CI and the hosted E2E full suite before 0.5.0 (run 45855183087 on 3b0b740, all jobs green, the IMAP job included) are green; DoD items on process (tests first, just check locally) count as met for merged work whose CI was green; work merged through its subtasks' pull requests counts as merged.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Next ASN, suggest_words, test_storage_path and counts. Merged in #173.
+<!-- SECTION:FINAL_SUMMARY:END -->

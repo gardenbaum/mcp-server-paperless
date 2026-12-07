@@ -1,11 +1,11 @@
 ---
 id: PLMCP-44
 title: Re-weight e2e shards from hosted-runner timings
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-17T09:24:00Z'
-updated_date: '2026-12-03T16:38:23Z'
+updated_date: '2026-12-07T19:15:33Z'
 labels: []
 dependencies: []
 priority: low
@@ -72,10 +72,12 @@ After the merge of PLMCP-82 (2026-11-23): refresh the weights of tests/e2e/test_
 AC 1 says three shards; since decision-58 it is judged on the four. The table sums to 2972 s (about 2970). Review of 4354b9d: one wording of decision-58 and stale comments fixed; medians recomputed from the logs by the reviewer. Two of the four runs are dispatched branch runs (decision-58 says so).
 
 2026-12-03: since decision-114 the full suite runs in ten shards, so AC 1 ('three shards') is judged on the ten. Two green e2e-full runs on main with ten shards, job durations of the shards including stack start (test seconds not derived): run 45855183087 (3b0b740) 437 to 873 s, max/min 2.0; run 45854636911 (c7518d0) 407 to 1178 s, max/min 2.89. AC 1 is not met, and by the controller's rule above the follow-up is cutting the variance, not re-weighting. Put to the owner on 2026-12-03: keep the task open for that, or close AC 1 as not reachable by weights (a criterion change, the owner's decision).
+
+Owner, 2026-12-07, verbatim: "1 und 2 wie empfohlen" (1 and 2 as recommended), answering whether to keep this task open to cut the variance or to close criterion 1 as not reachable by weights. Decision: close. Criterion 1 stays unticked and is not reworded: by weights alone the shards do not land within 15 percent (ten-shard runs: max/min 2.0 and 2.89), and since decision-114 no shard comes near the 25-minute guard, so the imbalance costs wall time only.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-MODULE_SECONDS in scripts/e2e_ci.py are now mean hosted-runner seconds of three green main runs (predicted 580/579/579 s against the previously observed 733-834/398-538/410-637). Guarded by a new test that splits the measured hosted seconds within 15 percent. PAPERLESS_TASK_WORKERS stays 1 (locally 2 workers saved about 10 percent on the worker-bound modules, no failures in 4 runs, not clearly enough). AC 1 is verified by the first main run after merge.
+Shard weights are hosted-runner seconds (decision-30, refreshed for decision-58 and kept by decision-114), and PAPERLESS_TASK_WORKERS stays 1 with measurements. Criterion 1 (shards within 15 percent) is not met and not reachable by weights because of the run-to-run variance of Celery-bound modules; the owner closed it on 2026-12-07.
 <!-- SECTION:FINAL_SUMMARY:END -->
