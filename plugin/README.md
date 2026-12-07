@@ -71,7 +71,7 @@ claude plugin update mcp-server-paperless@gardenbaum
 | Paperless URL | Base URL of your Paperless instance (required) |
 | Paperless API token | The token of the Paperless user to act as (required) |
 | Public URL | Base URL for links shown to you, if it differs from the Paperless URL (default: none) |
-| Toolsets | Toolsets to offer, comma-separated, or `all` (default: `core,ai`). Once set, must not be empty: type `core,ai` to restore the default |
+| Toolsets | Toolsets to offer, comma-separated, or `all`; `name:read` offers one only for reading ([details](https://github.com/gardenbaum/mcp-server-paperless/blob/main/docs/configuration.md#a-toolset-only-for-reading)) (default: `core,ai`). Once set, must not be empty: type `core,ai` to restore the default |
 | Read-only | Offer only tools that change nothing in Paperless or on this machine (default: off) |
 | Only dialogs confirm | Let only a dialog accepted in the client confirm deletions and the like, never the assistant alone; without dialogs they are refused ([details](https://github.com/gardenbaum/mcp-server-paperless/blob/main/docs/configuration.md#only-dialogs-confirm)) (default: off) |
 | Disabled tools | Tools never offered, by name (default: none) |

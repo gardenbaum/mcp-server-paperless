@@ -1,7 +1,7 @@
 {
   "name": "mcp-server-paperless",
   "displayName": "MCP Server for Paperless-ngx",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Search, read, file, tag and upload documents in your paperless-ngx 3.x archive, by name and with a confirmation step before anything final.",
   "author": {
     "name": "gardenbaum",
@@ -24,7 +24,7 @@
     "paperless": {
       "command": "uvx",
       "args": [
-        "mcp-server-paperless==0.4.0"
+        "mcp-server-paperless==0.5.0"
       ],
       "env": {
         "PAPERLESS_URL": "${user_config.paperless_url}",
@@ -62,7 +62,7 @@
     "paperless_mcp_toolsets": {
       "type": "string",
       "title": "Toolsets",
-      "description": "Toolsets to offer, comma-separated, or all. Once set, must not be empty: type core,ai for the default",
+      "description": "Toolsets to offer, comma-separated, or all; name:read offers one only for reading. Once set, must not be empty: type core,ai for the default",
       "default": "core,ai"
     },
     "paperless_mcp_read_only": {
