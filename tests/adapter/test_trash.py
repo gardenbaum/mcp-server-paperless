@@ -683,6 +683,33 @@ async def test_data_after_the_end_of_the_stream_is_refused_at_once(
     assert stream.sent == len(start)
 
 
+@pytest.mark.parametrize("step", [1, 2, 10**9])
+async def test_a_page_of_several_gzip_members_is_read_whole(step: int) -> None:
+    """A gzip body may hold several members, one after the other: all of them are the page."""
+    whole = body(DOCUMENT, VERSION)
+    data = gzip.compress(whole[:9]) + gzip.compress(b"") + gzip.compress(whole[9:])
+    stream = Chunks(*[data[at : at + step] for at in range(0, len(data), step)])
+    response = httpx2.Response(200, headers={"Content-Encoding": "gzip"}, stream=stream)
+
+    page, _ = await list_page(response)
+
+    assert [e.id for e in page.entries] == [3301, 3305]
+
+
+@pytest.mark.parametrize(
+    "after",
+    [b"\0" * 10, b"\x1f", b"\x1f\x8b", b"\x1fx", b"\x1f\x8bno member"],
+    ids=["padding", "a first byte", "a start", "junk", "a broken member"],
+)
+async def test_what_follows_a_member_and_is_no_whole_member_is_refused(after: bytes) -> None:
+    whole = gzip.compress(body(DOCUMENT))
+    stream = Chunks(whole, after)
+    response = httpx2.Response(200, headers={"Content-Encoding": "gzip"}, stream=stream)
+
+    with pytest.raises(UnexpectedAnswer):
+        _ = await list_page(response)
+
+
 async def test_compressed_data_that_unpacks_to_nothing_counts_too() -> None:
     packer = zlib.compressobj(wbits=31)
     start = packer.compress(b"") + packer.flush(zlib.Z_SYNC_FLUSH)

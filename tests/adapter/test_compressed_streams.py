@@ -147,7 +147,10 @@ def test_a_hostile_compressed_body_takes_little_memory_of_the_process(read: str,
         assert told == "UpstreamUnavailable"
     elif "json" in read:
         assert told == "AnswerCompressed"
-    elif how in {"gzip", "deflate", "members", "inner", "outer", "inner of zstd", "skipped"}:
+    elif how == "members":  # every member is read (PLMCP-121), within the limit of each read
+        whole = "a small file" * 2000 * 128
+        assert told == {"download": "", "post": whole[:1000], "stream": whole}[read]
+    elif how in {"gzip", "deflate", "inner", "outer", "inner of zstd", "skipped"}:
         assert told == "a small file"  # what follows the end is not read, as before
 
 
@@ -173,6 +176,7 @@ PACKERS: dict[str, tuple[str, Callable[[bytes], bytes]]] = {
     "none": ("", bytes),
     "identity": ("identity", bytes),
     "gzip": ("gzip", gzip.compress),
+    "gzip members": ("gzip", lambda data: gzip.compress(data[:9]) + gzip.compress(data[9:])),
     "GZIP": (" GZIP ", gzip.compress),
     "zlib": ("deflate", zlib.compress),
     "raw": ("Deflate", raw),

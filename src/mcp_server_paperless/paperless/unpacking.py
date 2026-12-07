@@ -3,7 +3,8 @@
 The decoders of httpx2 bound what one piece unpacks to, but not what unpacks to nothing: data after
 the end of the stream is kept (and copied again with every piece), empty blocks cost time only. So
 gzip and deflate are unpacked here, where the end of the stream is the end of the body, and a JSON
-read counts the bytes that arrive, too.
+read counts the bytes that arrive, too. A gzip stream may hold several members, one after the
+other: each is unpacked, and the end of the last one is the end of the body.
 """
 
 import zlib
@@ -24,6 +25,9 @@ HEADER: Final = 2
 # The encodings left to httpx2 (brotli if it is installed): data after their end is not kept.
 OTHERS: Final = ("br", "zstd")
 MAX_LAYERS: Final = 5  # as in httpx2
+# How a gzip member starts, and how zlib is told to read one.
+MAGIC: Final = b"\x1f\x8b"
+GZIP_BITS: Final = zlib.MAX_WBITS | 16
 
 
 class BrokenBodyError(Exception):
@@ -65,10 +69,14 @@ def _zlibbed(start: bytes) -> bool:
 
 @final
 class _Unpacker:
+    """Unpacks one stream; with gzip, every member of it, one after the other."""
+
     def __init__(self, encoding: str) -> None:
         self._gzip: bool = encoding == "gzip"
         self._start: bytes = b""
         self._stream = None
+        # What came after the end of a member and is not yet known to start another one.
+        self._after: bytes = b""
 
     def unpack(self, data: bytes) -> Iterator[bytes]:
         """What ``data`` unpacks to, at most ``PIECE`` bytes at a time; none after the end.
@@ -82,34 +90,66 @@ class _Unpacker:
                 self._start = data
                 return
             bits = zlib.MAX_WBITS if _zlibbed(data) else -zlib.MAX_WBITS
-            self._stream = zlib.decompressobj(zlib.MAX_WBITS | 16 if self._gzip else bits)
-        stream, going = self._stream, bool(data)
-        while going:
-            try:
-                piece = stream.decompress(data, PIECE)
-            except zlib.error as error:
-                raise BrokenBodyError from error
-            data = stream.unconsumed_tail
-            going = len(piece) == PIECE  # more can wait inside, also when all data has gone in
-            if piece:
-                yield piece
+            self._stream = zlib.decompressobj(GZIP_BITS if self._gzip else bits)
+        held = bytearray()  # the pieces of many small members, joined
+        while (rest := self._next(data)) is not None:
+            stream, data = self._stream, rest
+            going = bool(data)
+            while going:
+                try:
+                    piece = stream.decompress(data, PIECE - len(held))
+                except zlib.error as error:
+                    raise BrokenBodyError from error
+                data = stream.unconsumed_tail
+                held += piece
+                going = len(held) == PIECE  # more can wait inside, also when all data has gone in
+                if going:
+                    yield bytes(held)
+                    held.clear()
+            if not stream.eof:
+                break
+            data = stream.unused_data
+        if held:
+            yield bytes(held)
+
+    def _next(self, data: bytes) -> bytes | None:
+        """What is to be unpacked now; none if what follows the end of the stream is no member.
+
+        After the end of a gzip member a new stream starts where the next member does.
+        """
+        if self._stream is None or not self._stream.eof:
+            return data
+        after = self._after + data
+        if not self._gzip or not after or not MAGIC.startswith(after[: len(MAGIC)]):
+            self._after = after[:1]  # not a member: refused or left out, as data after the end
+            return None
+        if len(after) < len(MAGIC):
+            self._after = after
+            return None
+        self._after = b""
+        self._stream = zlib.decompressobj(GZIP_BITS)
+        return after
 
     @property
     def ended(self) -> bool:
-        """The stream came to its end."""
-        return self._stream is not None and self._stream.eof
+        """The stream came to its end, and nothing waits to tell whether another member starts."""
+        return self._stream is not None and self._stream.eof and not self._waiting
 
     @property
     def exceeded(self) -> bool:
-        """Data came after the end of the stream."""
-        return self._stream is not None and bool(self._stream.unused_data)
+        """Data came after the end of the stream, and it is no start of a gzip member."""
+        return bool(self._after) and not self._waiting
+
+    @property
+    def _waiting(self) -> bool:
+        return self._gzip and bool(self._after) and MAGIC.startswith(self._after)
 
 
 async def decoded(response: Response) -> AsyncGenerator[bytes]:
     """The streamed body like ``aiter_bytes()``, but it ends where a gzip or deflate stream ends.
 
-    At most one piece is read on from there, to see the end of the answer if it is there. A stream
-    without an end gives what arrived, as with httpx2.
+    A gzip stream ends with its last member. At most one piece is read on from there, to see the
+    end of the answer if it is there. A stream without an end gives what arrived, as with httpx2.
 
     Raises:
         DecodingError: The body is broken, or packed more than ``MAX_LAYERS`` times.
@@ -133,14 +173,14 @@ async def decoded(response: Response) -> AsyncGenerator[bytes]:
 async def _to_its_end(body: AsyncIterable[bytes], encoding: str) -> AsyncGenerator[bytes]:
     unpacker = _Unpacker(encoding)
     async for chunk in body:
-        if unpacker.ended:
-            return
         try:
             for piece in unpacker.unpack(chunk):
                 yield piece
         except BrokenBodyError as error:
             message = "The body cannot be unpacked."
             raise DecodingError(message) from error
+        if unpacker.exceeded:
+            return
 
 
 async def unpacked(response: Response, encoding: str, max_bytes: int) -> AsyncGenerator[bytes]:
