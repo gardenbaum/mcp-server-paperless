@@ -4,7 +4,8 @@ The decoders of httpx2 bound what one piece unpacks to, but not what unpacks to 
 the end of the stream is kept (and copied again with every piece), empty blocks cost time only. So
 gzip and deflate are unpacked here, where the end of the stream is the end of the body, and a JSON
 read counts the bytes that arrive, too. A gzip stream may hold several members, one after the
-other: each is unpacked, and the end of the last one is the end of the body.
+other: a streamed read unpacks each, and the end of the last one is the end of the body; a page
+read with ``unpacked`` refuses a second member as data after the end (decision-77).
 """
 
 import zlib
@@ -69,14 +70,16 @@ def _zlibbed(start: bytes) -> bool:
 
 @final
 class _Unpacker:
-    """Unpacks one stream; with gzip, every member of it, one after the other."""
+    """Unpacks one stream; with ``members``, every gzip member of it, one after the other."""
 
-    def __init__(self, encoding: str) -> None:
+    def __init__(self, encoding: str, *, members: bool = False) -> None:
         self._gzip: bool = encoding == "gzip"
+        self._members: bool = members and self._gzip
         self._start: bytes = b""
         self._stream = None
-        # What came after the end of a member and is not yet known to start another one.
+        # The start of what came after the end of a member, if it may start another one.
         self._after: bytes = b""
+        self._junk: bool = False  # what came after the end is no member
 
     def unpack(self, data: bytes) -> Iterator[bytes]:
         """What ``data`` unpacks to, at most ``PIECE`` bytes at a time; none after the end.
@@ -102,10 +105,12 @@ class _Unpacker:
                     raise BrokenBodyError from error
                 data = stream.unconsumed_tail
                 held += piece
-                going = len(held) == PIECE  # more can wait inside, also when all data has gone in
-                if going:
+                full = len(held) == PIECE
+                if full:
                     yield bytes(held)
                     held.clear()
+                # More can wait inside, also when all data has gone in; none after the end.
+                going = full and not stream.eof
             if not stream.eof:
                 break
             data = stream.unused_data
@@ -120,8 +125,10 @@ class _Unpacker:
         if self._stream is None or not self._stream.eof:
             return data
         after = self._after + data
-        if not self._gzip or not after or not MAGIC.startswith(after[: len(MAGIC)]):
-            self._after = after[:1]  # not a member: refused or left out, as data after the end
+        if self._junk or not after:
+            return None
+        if not self._members or not MAGIC.startswith(after[: len(MAGIC)]):
+            self._after, self._junk = b"", True  # refused or left out, as data after the end
             return None
         if len(after) < len(MAGIC):
             self._after = after
@@ -133,16 +140,12 @@ class _Unpacker:
     @property
     def ended(self) -> bool:
         """The stream came to its end, and nothing waits to tell whether another member starts."""
-        return self._stream is not None and self._stream.eof and not self._waiting
+        return self._stream is not None and self._stream.eof and not self._after
 
     @property
     def exceeded(self) -> bool:
-        """Data came after the end of the stream, and it is no start of a gzip member."""
-        return bool(self._after) and not self._waiting
-
-    @property
-    def _waiting(self) -> bool:
-        return self._gzip and bool(self._after) and MAGIC.startswith(self._after)
+        """Data came after the end of the stream, and it starts no member that is read."""
+        return self._junk
 
 
 async def decoded(response: Response) -> AsyncGenerator[bytes]:
@@ -171,7 +174,7 @@ async def decoded(response: Response) -> AsyncGenerator[bytes]:
 
 
 async def _to_its_end(body: AsyncIterable[bytes], encoding: str) -> AsyncGenerator[bytes]:
-    unpacker = _Unpacker(encoding)
+    unpacker = _Unpacker(encoding, members=True)
     async for chunk in body:
         try:
             for piece in unpacker.unpack(chunk):

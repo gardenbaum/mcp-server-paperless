@@ -684,16 +684,15 @@ async def test_data_after_the_end_of_the_stream_is_refused_at_once(
 
 
 @pytest.mark.parametrize("step", [1, 2, 10**9])
-async def test_a_page_of_several_gzip_members_is_read_whole(step: int) -> None:
-    """A gzip body may hold several members, one after the other: all of them are the page."""
+async def test_a_page_of_several_gzip_members_is_refused_whole(step: int) -> None:
+    """A second member is data after the end of the stream for a page (decision-77)."""
     whole = body(DOCUMENT, VERSION)
-    data = gzip.compress(whole[:9]) + gzip.compress(b"") + gzip.compress(whole[9:])
+    data = gzip.compress(whole[:9]) + gzip.compress(whole[9:])
     stream = Chunks(*[data[at : at + step] for at in range(0, len(data), step)])
     response = httpx2.Response(200, headers={"Content-Encoding": "gzip"}, stream=stream)
 
-    page, _ = await list_page(response)
-
-    assert [e.id for e in page.entries] == [3301, 3305]
+    with pytest.raises(UnexpectedAnswer):
+        _ = await list_page(response)
 
 
 @pytest.mark.parametrize(

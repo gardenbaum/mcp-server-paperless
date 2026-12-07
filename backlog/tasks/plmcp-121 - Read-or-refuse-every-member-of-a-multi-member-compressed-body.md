@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-25T18:34:12Z'
-updated_date: '2026-12-07T20:51:08Z'
+updated_date: '2026-12-07T21:33:44Z'
 labels:
   - safety
 dependencies: []
@@ -46,10 +46,12 @@ A gzip body with several members is legal, but a streamed download reads the fir
 
 <!-- SECTION:NOTES:BEGIN -->
 Red: 3 trash-page tests and 30 streamed-read cases failed (several gzip members read as the first one only, or refused). Green after unpacking.py starts a new decompressor where a member ends and 1f 8b follows; padding, junk, a lone first byte or a cut header after a member stay refused on a trash page and left out on streamed reads. Deliberate test change: the memory test of 256000 tiny members (test_compressed_streams.py) now expects every member to be read (download over its limit is truncated, POST gives its first 1000 bytes, a stream gives all), not the first member only; memory stays under the 8 MB bound because the pieces of many members are joined up to PIECE. just check: 14792 passed, coverage 99.96%.
+
+Codex review of PR 201 (3 findings, all real): (P1) a member that ended on a full piece of 1 MiB was fed again, so the next member was unpacked twice (repro: 2 MiB of a then b gave abb); the inner loop now stops at the end of a member. (P2) junk after a member that starts with 1f was kept as a possible member start, so a streamed read went on to the end of the body; junk is now a state of its own. (P1) decision-77 says a page of the trash list refuses a second gzip member; pages keep refusing it (unpacked() reads one member) and only streamed reads, which decision-77 leaves out (PLMCP-117), read every member. No decision changes. Red then green: 3 trash-page tests, 3 + 3 streamed-read tests.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Every member of a multi-member gzip body is now read: paperless/unpacking.py starts a new decompressor where a member ends and the gzip magic follows. Zero padding, junk and a cut or broken member after the end are refused on a trash page and left out on streamed reads, as before; deflate is unchanged. Tests first at adapter level (trash pages, downloads, streamed GET and POST reads in pieces of 1 byte to whole). One deliberate test change: the memory test of 256000 tiny members now expects all of them within each read's limit; the 8 MB memory bound holds. DoD 2 and 4 are ticked once PR 201 is green and merged.
+Streamed reads (downloads, streamed GET and POST reads, error bodies) now read every member of a multi-member gzip body: paperless/unpacking.py starts a new decompressor where a member ends and the gzip magic follows. A page of the trash list still refuses a second member, as decision-77 requires. Zero padding, junk (also junk that starts with 1f) and a cut or broken member after the end are refused on a page and left out on streamed reads, as before; deflate is unchanged. Tests first at adapter level. One deliberate test change: the memory test of 256000 tiny members now expects all of them within each read's limit; the 8 MB memory bound holds. DoD 2 and 4 are ticked once PR 201 is green and merged.
 <!-- SECTION:FINAL_SUMMARY:END -->
