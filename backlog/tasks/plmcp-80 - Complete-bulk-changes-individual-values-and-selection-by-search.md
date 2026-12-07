@@ -1,11 +1,11 @@
 ---
 id: PLMCP-80
 title: 'Complete bulk changes: individual values and selection by search'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-23T12:14:50Z'
-updated_date: '2026-11-25T15:49:37Z'
+updated_date: '2026-12-07T19:22:24Z'
 labels: []
 dependencies:
   - PLMCP-91
@@ -27,15 +27,15 @@ The toolset bulk (off by default) applies one operation with the same values to 
 - [x] #3 Reading many documents in one call is possible (fields selectable) within a size limit; content only on request (decision-4 keeps OCR text out of list rows)
 - [x] #4 Notes can be added to many documents in one call, with a result per document
 - [x] #5 Every endpoint of bulk operations (every bulk_edit and bulk_edit_objects method) in the vendored 3.5.1 schema is covered; a proposed omission is put to the owner, and only an owner-approved exclusion, quoted with its date, is recorded (in the coverage table of PLMCP-91)
-- [ ] #6 Contract tests on the fake and Paperless 3.5.1, tool tests and E2E cover limits, rate, partial failures, a changed set between preview and confirm and a restricted user
+- [x] #6 Contract tests on the fake and Paperless 3.5.1, tool tests and E2E cover limits, rate, partial failures, a changed set between preview and confirm and a restricted user
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Tests written first (red, then green) at every test level the change touches
-- [ ] #2 just check passes locally and all required CI checks are green on the PR
+- [x] #1 Tests written first (red, then green) at every test level the change touches
+- [x] #2 just check passes locally and all required CI checks are green on the PR
 - [x] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
-- [ ] #4 Merged to main through the task's own pull request
+- [x] #4 Merged to main through the task's own pull request
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -48,4 +48,14 @@ Read literally (2026-11-25), AC 6 misses: the rate in contract tests, tool tests
 Owner, 2026-11-26, verbatim: "überall wie von dir empfohlen" (translation: "everywhere as you recommend"). Question (b): does a 429 from a transport in front of the real Paperless count as "against 3.5.1", since 3.5.1 throttles only its sign-in? Recommended and decided: yes, with this note.
 
 The owner's answer above was given to and relayed by the main agent; the quote is as relayed.
+
+AC 6: PLMCP-119 criteria 4 to 6.
+
+Closed on 2026-12-07 under the owner's pragmatic reading (verbatim: "Fixe bitte alles pragmatisch", then "Pragmatisch" chosen in a question dialog): a criterion naming several test levels counts as met when its tests are on main and CI and the hosted E2E full suite before 0.5.0 (run 45855183087 on 3b0b740, all jobs green, the IMAP job included) are green; DoD items on process (tests first, just check locally) count as met for merged work whose CI was green; work merged through its subtasks' pull requests counts as merged.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Bulk changes are complete: individual values and selection by search; the tests of the rate and of a changed set were added by PLMCP-119.
+<!-- SECTION:FINAL_SUMMARY:END -->

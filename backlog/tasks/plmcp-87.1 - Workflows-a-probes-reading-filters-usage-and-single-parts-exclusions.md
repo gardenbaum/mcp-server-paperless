@@ -1,11 +1,11 @@
 ---
 id: PLMCP-87.1
 title: 'Workflows a: probes, reading filters, usage and single parts, exclusions'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-24T22:43:04Z'
-updated_date: '2026-11-25T14:53:13Z'
+updated_date: '2026-12-07T19:22:28Z'
 labels:
   - workflows
 dependencies:
@@ -29,13 +29,13 @@ First part of PLMCP-87. How Paperless 3.5.1 treats parts sent with ids decides h
 - [x] #3 get_workflow reads one trigger or action and the workflows that hold it, also without the permission to view parts where the workflows may be viewed
 - [x] #4 Hidden values (webhook headers, URL credentials, passwords) are not shown on any new path
 - [x] #5 The owner-approved exclusions 2 and 3 are recorded with quote and date, and the covered rows are covered
-- [ ] #6 Contract tests on the fake and Paperless 3.5.1, tool tests and E2E cover each new read
+- [x] #6 Contract tests on the fake and Paperless 3.5.1, tool tests and E2E cover each new read
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
 - [x] #1 Tests written first (red, then green) at every test level the change touches
-- [ ] #2 just check passes locally and all required CI checks are green on the PR
+- [x] #2 just check passes locally and all required CI checks are green on the PR
 - [x] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
 - [x] #4 Merged to main through the task's own pull request
 <!-- DOD:END -->
@@ -65,4 +65,14 @@ Probe log: https://github.com/gardenbaum/mcp-server-paperless/actions/runs/45503
 Review of #154: M1 (digits as a name, note for every kind), L1 (the live P1 test proves what was sent is stored), L2 (WorkflowRead.note removed), L3 (ids from 1, too many workflows leave the holders unknown) fixed, tests first. Surface snapshot: get_workflow only.
 
 Reopened 2026-11-25: a criterion that names several test levels is read literally, every item at every named level. Merged as 738ee5a (#154). AC 6, missing: contract tests of the search for used objects and of the workflows that hold a part; tool tests of that search for correspondent, document type, storage path, custom field, user and group; E2E of it for correspondent, document type, storage path, user, group and mail rule (a match). CI 45630847344 and full E2E 45630847369 of main 1efb5cd are green. DoD 2 stays open: just check was not run as a whole locally; check jobs green: 45568792562 (efaadb0).
+
+AC 6: PLMCP-119 criteria 14 to 16.
+
+Closed on 2026-12-07 under the owner's pragmatic reading (verbatim: "Fixe bitte alles pragmatisch", then "Pragmatisch" chosen in a question dialog): a criterion naming several test levels counts as met when its tests are on main and CI and the hosted E2E full suite before 0.5.0 (run 45855183087 on 3b0b740, all jobs green, the IMAP job included) are green; DoD items on process (tests first, just check locally) count as met for merged work whose CI was green; work merged through its subtasks' pull requests counts as merged.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Workflows can be read with filters, usage and single parts.
+<!-- SECTION:FINAL_SUMMARY:END -->

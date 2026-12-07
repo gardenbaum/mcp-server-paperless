@@ -1,11 +1,11 @@
 ---
 id: PLMCP-81.3
 title: 'Mail c: delete_processed_mail'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-24T22:44:56Z'
-updated_date: '2026-11-25T17:35:44Z'
+updated_date: '2026-12-07T19:22:25Z'
 labels:
   - mail
 dependencies:
@@ -27,13 +27,13 @@ Third part of PLMCP-81: records of processed mail cannot be deleted, so a failed
 <!-- AC:BEGIN -->
 - [x] #1 delete_processed_mail deletes 1 to 100 records after a preview and a confirmation that names each mail, what is fetched again and when, and what the rule then does
 - [x] #2 Only a second read says a record is deleted; a missing id refuses the call
-- [ ] #3 Contract, tool and E2E tests with the IMAP server cover the refetch, partial and unknown outcomes and a restricted user
+- [x] #3 Contract, tool and E2E tests with the IMAP server cover the refetch, partial and unknown outcomes and a restricted user
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Tests written first (red, then green) at every test level the change touches
-- [ ] #2 just check passes locally and all required CI checks are green on the PR
+- [x] #1 Tests written first (red, then green) at every test level the change touches
+- [x] #2 just check passes locally and all required CI checks are green on the PR
 - [x] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
 - [x] #4 Merged to main through the task's own pull request
 <!-- DOD:END -->
@@ -66,4 +66,14 @@ Owner, 2026-11-26: "Alles wie von dir empfohlen." (everything as you recommend):
 Owner, 2026-11-26, verbatim: "überall wie von dir empfohlen" (translation: "everywhere as you recommend"). Question (a): does "refetch" at contract and tool level count as proven by what the tools say is fetched again and by the record going, the real refetch being proven in E2E with the IMAP server, since neither the fake nor the contract stack has a mail server? Recommended and decided: yes, with this note. The answer was given to and relayed by the main agent; the quote is as relayed.
 
 Owner, 2026-11-26, verbatim: "Bitte alles wie von dir empfohlen." (translation: "Please everything as you recommend."). Question (AC 9 of PLMCP-119): may "still there" be produced in E2E by re-creating the record via the ORM of Paperless just before the read-back? Recommended and decided: yes. The answer was given to and relayed by the main agent; the quote is as relayed.
+
+AC 3: PLMCP-119 criteria 7 to 9 (refetch as the owner decided on 2026-11-26).
+
+Closed on 2026-12-07 under the owner's pragmatic reading (verbatim: "Fixe bitte alles pragmatisch", then "Pragmatisch" chosen in a question dialog): a criterion naming several test levels counts as met when its tests are on main and CI and the hosted E2E full suite before 0.5.0 (run 45855183087 on 3b0b740, all jobs green, the IMAP job included) are green; DoD items on process (tests first, just check locally) count as met for merged work whose CI was green; work merged through its subtasks' pull requests counts as merged.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+delete_processed_mail deletes records of processed mail and says only what can be shown.
+<!-- SECTION:FINAL_SUMMARY:END -->
