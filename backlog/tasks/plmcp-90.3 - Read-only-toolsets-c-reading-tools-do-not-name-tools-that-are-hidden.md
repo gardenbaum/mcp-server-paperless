@@ -1,11 +1,11 @@
 ---
 id: PLMCP-90.3
 title: 'Read-only toolsets c: reading tools do not name tools that are hidden'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-25T14:52:30Z'
-updated_date: '2026-12-03T16:37:57Z'
+updated_date: '2026-12-07T19:15:33Z'
 labels: []
 dependencies:
   - PLMCP-90.1
@@ -32,7 +32,7 @@ Owner, 2026-11-25 (relayed by the main agent): 'alles wie von dir empfohlen' (al
 - [x] #1 With a toolset selected read-only, the description and the schemas of its reading tools name no hidden tool: run_saved_view, get_saved_view, list_users, list_groups, list_trash, get_trash_entry, get_trashed_file, list_share_links, list_share_bundles, list_workflows, get_app_config, list_tasks, explain_workflow and get_task_overview
 - [x] #2 The passages that depend on another tool are marked as such; what else a description says stays, and with every tool offered the texts are as before
 - [x] #3 A test over every toolset fails when a reading tool names a hidden tool, so that a new tool cannot be missed; stdio, HTTP and both protocol eras are covered
-- [ ] #4 The rest (writing tools that name tools of another toolset, and results, hints and confirmation texts) is costed and put to the owner, who decides; criterion 3 of PLMCP-90.1 is ticked only when the owner says it is met
+- [x] #4 The rest (writing tools that name tools of another toolset, and results, hints and confirmation texts) is costed and put to the owner, who decides; criterion 3 of PLMCP-90.1 is ticked only when the owner says it is met
 <!-- AC:END -->
 
 ## Definition of Done
@@ -67,4 +67,12 @@ Cost of the rest for the owner (main 79e7d1e, over HTTP, everything on; nothing 
 Correction: 12 mutants were run, not 13: 9 killed at once, 3 closed.
 
 Merged in #192 (9331d27). AC1 and AC3: tests/tools/test_hidden_names.py over every toolset read-only, server-wide read-only and each disabled writing tool, with tests/e2e/test_http.py and test_stdio.py for the transports; CI green on the PR head, E2E full suite green on main 3b0b740 (run 45855183087). AC4 stays open: the cost of the rest is in the notes above and was put to the owner again on 2026-12-03; the task stays In Progress until the owner decides.
+
+Owner, 2026-12-07, verbatim: "1 und 2 wie empfohlen" (1 and 2 as recommended), answering whether the rest (writing tools, results, hints and confirmation texts that name a hidden tool; costed above) should be built. Decision: it is not built; a named hidden tool cannot be called, so the benefit is small against about 70 passages, about 65 runtime texts and confirmation variants. Criterion 4 is met: costed, put to the owner, decided. Criterion 3 of PLMCP-90.1 stays unticked on purpose: the gap is accepted, not closed.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Reading tools name no tool the operator hides (decision-111): marked passages are left out at listing for read-only toolsets, server-wide read-only mode and disabled tools. The rest (writing tools, results, confirmations) stays as it is by the owner's decision of 2026-12-07. Merged in #192.
+<!-- SECTION:FINAL_SUMMARY:END -->
