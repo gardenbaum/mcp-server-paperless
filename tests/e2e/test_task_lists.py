@@ -1,23 +1,30 @@
 """The tasks toolset through the assembled server on the E2E Paperless.
 
-The only task run is the sanity check, which changes nothing, and its row is acknowledged.
+The tasks run are sanity checks, which change nothing, and with confirm the two that Paperless
+also starts by hand.
 """
 
+import itertools
 import re
 import uuid
+from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING, cast
 
+import httpx2
 import pytest
 from contract.conftest import delete_and_empty_trash
 from fastmcp import Client
 from harness import paperless_settings, server_settings
 
-from e2e.helpers import consume, consume_text, num, obj, parse, results
+from e2e.helpers import client, consume, consume_text, num, obj, parse, results, settled
 from mcp_server_paperless.server import create_server
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from fastmcp import FastMCP
+    from fastmcp.client.transports import FastMCPTransport
 
     from e2e.helpers import Json, Stack
 
@@ -286,3 +293,266 @@ async def test_a_history_of_sixty_changes_is_read_page_by_page(stack: Stack) -> 
     assert len(entries) >= 60
     assert "corrected words" not in repr(entries)
     assert f"The last page is {pages}." in past
+
+
+# --- the filters, the orderings, the refused types and a user who is not staff (PLMCP-120)
+
+
+@dataclass(frozen=True)
+class Made:
+    """The Celery ids of a successful and a failed upload and a sanity check, made in this order."""
+
+    good: str
+    bad: str
+    check: str
+    document: int  # what the good upload made
+
+
+@dataclass(frozen=True)
+class Trio:
+    """The three tasks as list_tasks shows them."""
+
+    good: Json
+    bad: Json
+    check: Json
+    document: int
+
+    @property
+    def ids(self) -> set[str]:
+        return {str(row["task_id"]) for row in (self.good, self.bad, self.check)}
+
+
+@pytest.fixture
+def made(stack: Stack) -> Iterator[Made]:
+    """Three ended tasks of their own; teardown acknowledges them and deletes the document."""
+    good_title, bad_title = (f"{PREFIX}{uuid.uuid4().hex}" for _ in range(2))
+    good, document = consume(
+        stack.admin,
+        good_title,
+        f"{good_title} plain text for a task".encode(),
+        filename=f"{good_title}.txt",
+        mime_type="text/plain",
+    )
+    assert document is not None
+    try:
+        bad, _ = consume(stack.admin, bad_title, b"%PDF-1.4 broken")
+        started = stack.admin.post("/api/tasks/run/", json={"task_type": "sanity_check"})
+        check = str(obj(parse(started.raise_for_status()))["task_id"])
+        _ = settled(stack.admin, check, "the sanity check")
+        yield Made(good, bad, check, document)
+        rows = [
+            num(row["id"])
+            for task_id in (good, bad, check)
+            for row in results(stack.admin.get("/api/tasks/", params={"task_id": task_id}))
+        ]
+        _ = stack.admin.post(
+            "/api/tasks/acknowledge/", json={"tasks": rows, "all": False}
+        ).raise_for_status()
+    finally:
+        delete_and_empty_trash(stack, [document])
+
+
+async def read_back(stack: Stack, made: Made) -> Trio:
+    """The three tasks, read with list_tasks."""
+    everything = tasks(await run(stack, "list_tasks", page_size=100))
+    return Trio(everything[made.good], everything[made.bad], everything[made.check], made.document)
+
+
+async def listed_ids(mcp: Client[FastMCPTransport], **arguments: object) -> list[str]:
+    """The Celery ids of the first page of 100, in the order of the list."""
+    result = await mcp.call_tool("list_tasks", {"page_size": 100, **arguments})
+    assert result.structured_content is not None
+    return [str(row["task_id"]) for row in cast("list[Json]", result.structured_content["tasks"])]
+
+
+async def test_each_filter_keeps_what_matches_and_leaves_out_the_rest(
+    stack: Stack, made: Made
+) -> None:
+    trio = await read_back(stack, made)
+    good, bad, check = (str(row["task_id"]) for row in (trio.good, trio.bad, trio.check))
+    me = obj(obj(parse(stack.admin.get("/api/ui_settings/")))["user"])
+    failure = str(trio.bad["message"] or "")
+    every = {good, bad, check}
+    # Only the tasks since the first one of the test, so that a page of 100 holds all of them.
+    since: Json = {"created_from": trio.good["created"]}
+    cases: list[tuple[Json, set[str], set[str]]] = [
+        ({"state": "failure"}, {bad}, {good, check}),
+        ({"state": ["failure", "success"]}, every, set()),
+        ({"state": "revoked"}, set(), every),
+        ({"task_type": "sanity_check"}, {check}, {good, bad}),
+        ({"task_type": ["sanity_check", "consume_file"]}, every, set()),
+        ({"trigger_source": "manual"}, {check}, {good, bad}),
+        ({"trigger_source": ["api_upload", "manual"]}, every, set()),
+        ({"is_complete": True}, every, set()),
+        ({"is_complete": False}, set(), every),
+        ({"acknowledged": False}, every, set()),
+        ({"acknowledged": True}, set(), every),
+        ({"owner": me["username"]}, {good, bad}, {check}),
+        ({"owner": me["id"]}, {good, bad}, {check}),
+        ({"name": trio.good["file_name"]}, {good}, {bad, check}),
+        ({"name": "Sanity Che"}, {check}, {good, bad}),  # the words for the type
+        ({"result": failure[:20]}, {bad}, {good, check}),
+        # The digits can be part of the other error, which names a random file.
+        ({"result": str(trio.document)}, {good}, {check}),
+        ({"created_from": trio.check["created"]}, {check}, {good, bad}),
+        ({"created_to": trio.good["created"]}, {good}, {bad, check}),
+    ]
+    async with Client(server(stack)) as mcp:
+        for arguments, kept, left_out in cases:
+            found = set(await listed_ids(mcp, **{**since, **arguments}))
+            assert kept <= found, arguments
+            assert left_out.isdisjoint(found), arguments
+        done = await mcp.call_tool("acknowledge_tasks", {"task_ids": [trio.check["id"]]})
+        seen = set(await listed_ids(mcp, **since, acknowledged=True))
+
+    assert failure
+    assert done.structured_content is not None
+    assert done.structured_content["acknowledged"] == 1
+    assert check in seen
+    assert {good, bad}.isdisjoint(seen)
+
+
+# Every ordering but -finished, which test_a_failed_upload_is_found_by_every_filter takes.
+ORDERINGS = [
+    *("created", "-created", "finished", "state", "-state", "task_type", "-task_type"),
+    *("duration_seconds", "-duration_seconds", "wait_time_seconds", "-wait_time_seconds"),
+]
+# The fields in which the three tasks of the test differ for sure.
+DIFFERING = {"created", "finished", "state", "task_type"}
+
+
+def sort_key(row: Json, field: str) -> object:
+    """The value a row is sorted by; times as times, however their zone is written."""
+    value = row[field]
+    if field in {"created", "finished"} and value is not None:
+        return datetime.fromisoformat(str(value))
+    return value
+
+
+def assert_sorted(rows: list[Json], ordering: str) -> None:
+    """The rows come in the order of the field, equal ones newest first."""
+    field, descending = ordering.removeprefix("-"), ordering.startswith("-")
+    values = [sort_key(row, field) for row in rows]
+    shown = cast("list[float]", [value for value in values if value is not None])
+    assert shown == sorted(shown, reverse=descending), ordering
+    if field in DIFFERING:
+        assert len(set(shown)) >= 2, ordering
+    # Where the tasks without the value come is the database's choice, but they come together.
+    empty = [index for index, value in enumerate(values) if value is None]
+    ends = (list(range(len(empty))), list(range(len(values) - len(empty), len(values))))
+    assert empty in ends, ordering
+    for before, after in itertools.pairwise(rows):
+        if sort_key(before, field) == sort_key(after, field):
+            first, then = sort_key(before, "created"), sort_key(after, "created")
+            assert cast("datetime", first) >= cast("datetime", then), ordering
+
+
+async def test_every_ordering_sorts_the_tasks_by_its_field(stack: Stack, made: Made) -> None:
+    trio = await read_back(stack, made)
+    listed: dict[str, list[Json]] = {}
+    async with Client(server(stack)) as mcp:
+        for ordering in ORDERINGS:
+            arguments: Json = {
+                "created_from": trio.good["created"],
+                "ordering": ordering,
+                "page_size": 100,
+            }
+            result = await mcp.call_tool("list_tasks", arguments)
+            assert result.structured_content is not None
+            listed[ordering] = cast("list[Json]", result.structured_content["tasks"])
+
+    for ordering, rows in listed.items():
+        assert trio.ids <= {str(row["task_id"]) for row in rows}, ordering
+        assert_sorted(rows, ordering)
+
+
+# The types Paperless lists but answers 400 to when asked to start one (docs/api-coverage.toml).
+NOT_RUNNABLE = [
+    *("apply_ai_suggestions", "build_share_link", "bulk_delete", "bulk_update"),
+    *("check_workflows", "consume_file", "empty_trash", "index_optimize", "mail_fetch"),
+    "reprocess_document",
+]
+
+
+async def test_the_types_paperless_does_not_start_by_hand_are_refused(stack: Stack) -> None:
+    manual: Json = {"task_type": NOT_RUNNABLE, "trigger_source": "manual", "page_size": 1}
+    before = num((await run(stack, "list_tasks", None, **manual))["count"])
+
+    texts = {
+        kind: await refused(stack, "run_task", task_type=kind, confirm=True)
+        for kind in NOT_RUNNABLE
+    }
+
+    for kind, text in texts.items():
+        assert "Input should be 'train_classifier', 'sanity_check' or 'llm_index'" in text, kind
+        assert repr(kind) in text, kind
+    assert num((await run(stack, "list_tasks", None, **manual))["count"]) == before
+
+
+@dataclass(frozen=True)
+class Member:
+    """A user who is not staff, with an API client and an API token of its own."""
+
+    id: int
+    api: httpx2.Client
+    token: str
+
+
+@pytest.fixture
+def member(stack: Stack) -> Iterator[Member]:
+    """A user who may upload, view and acknowledge tasks, and nothing else; deleted afterwards."""
+    name, password = f"{PREFIX}{uuid.uuid4().hex[:12]}", f"pw-{uuid.uuid4().hex}"
+    permissions = ["view_uisettings", "add_document", "view_paperlesstask", "change_paperlesstask"]
+    body = {"username": name, "password": password, "user_permissions": permissions}
+    number = num(obj(parse(stack.admin.post("/api/users/", json=body).raise_for_status()))["id"])
+    try:
+        # Basic auth, not /api/token/: that endpoint is throttled.
+        with httpx2.Client(
+            base_url=stack.base_url,
+            auth=(name, password),
+            headers={"Accept": "application/json; version=10"},
+        ) as signed_in:
+            issued = signed_in.post("/api/profile/generate_auth_token/").raise_for_status()
+        token = str(parse(issued))
+        with client(token) as api:
+            yield Member(number, api, token)
+    finally:
+        _ = stack.admin.delete(f"/api/users/{number}/")
+
+
+async def test_a_user_who_is_not_staff_acknowledges_all_of_own_tasks_only(
+    stack: Stack, member: Member
+) -> None:
+    theirs, mine = (f"{PREFIX}{uuid.uuid4().hex}" for _ in range(2))
+    _ = consume(stack.admin, theirs, b"%PDF-1.4 broken")
+    _ = consume(member.api, mine, b"%PDF-1.4 broken")
+    [other] = cast("list[Json]", (await run(stack, "list_tasks", name=theirs))["tasks"])
+    staff = obj(parse(stack.admin.get(f"/api/users/{member.id}/")))["is_staff"]
+    try:
+        text = await refused(stack, "acknowledge_tasks", member.token, all_unacknowledged=True)
+        done: Json = {}
+        for _ in range(5):  # a task of Paperless's schedule can come in between
+            preview = await refused(
+                stack, "acknowledge_tasks", member.token, all_unacknowledged=True
+            )
+            arguments: Json = {
+                "all_unacknowledged": True,
+                "confirm": True,
+                "expected": expected(preview),
+            }
+            async with Client(server(stack, member.token)) as mcp:
+                result = await mcp.call_tool("acknowledge_tasks", arguments, raise_on_error=False)
+            if not result.is_error:
+                done = cast("Json", result.structured_content)
+                break
+        own = await run(stack, "list_tasks", None, name=mine, acknowledged=True)
+        left = await run(stack, "list_tasks", None, name=theirs, acknowledged=False)
+    finally:
+        _ = await run(stack, "acknowledge_tasks", task_ids=[other["id"]])
+
+    assert staff is False
+    assert f"{mine}.pdf"[:40] in text
+    assert theirs not in text
+    assert "not yours" not in text  # what a staff user is told of other users' tasks
+    assert num(done["acknowledged"]) >= 1
+    assert (own["count"], left["count"]) == (1, 1)

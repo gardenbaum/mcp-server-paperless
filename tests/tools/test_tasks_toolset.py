@@ -1,15 +1,16 @@
 """The tasks toolset through the in-memory client on the seeded fake (PLMCP-89)."""
 
-from datetime import UTC, datetime
-from typing import Literal, cast
+from datetime import UTC, datetime, timedelta
+from typing import Literal, cast, get_args
 
 import pytest
 from confirmation import YES, answering
-from fakes.paperless import FakePaperless, FakeState, FakeTask, seeded
+from fakes.paperless import FakePaperless, FakeState, FakeTask, FakeUser, seeded
 from fastmcp import Client
 from harness import serve
 
 from mcp_server_paperless.domain.instance import SWITCHED_OFF
+from mcp_server_paperless.domain.task_lists import RunnableTask, TaskOrdering, TaskType
 from mcp_server_paperless.server import CATALOGUE
 from mcp_server_paperless.services.batch_uploads import UNKNOWN
 from mcp_server_paperless.tools import bulk_stdio as stdio
@@ -145,6 +146,120 @@ def test_what_points_to_the_task_list_names_its_toolset(told: str) -> None:
     assert "list_tasks (tasks toolset)" in " ".join(told.split())
 
 
+def ids(listed: Json) -> list[int]:
+    return [cast("int", row["id"]) for row in cast("list[Json]", listed["tasks"])]
+
+
+def at(hour: int, minute: int = 0) -> datetime:
+    return datetime(2026, 11, 17, hour, minute, tzinfo=UTC)
+
+
+# Four ended tasks whose every field puts them in another order; equal ones come newest first.
+SORTED = [
+    FakeTask(
+        id=1,
+        task_id="u1",
+        created=at(10),
+        finished=at(13, 30),
+        status="success",
+        task_type="mail_fetch",
+        duration_seconds=30,
+        wait_time_seconds=1,
+    ),
+    FakeTask(
+        id=2,
+        task_id="u2",
+        created=at(11),
+        finished=at(13, 10),
+        status="failure",
+        duration_seconds=5,
+        wait_time_seconds=2,
+    ),
+    FakeTask(
+        id=3,
+        task_id="u3",
+        created=at(12),
+        finished=at(13, 20),
+        status="revoked",
+        task_type="sanity_check",
+        duration_seconds=60,
+        wait_time_seconds=8,
+    ),
+    FakeTask(
+        id=4,
+        task_id="u4",
+        created=at(13),
+        finished=at(13, 40),
+        status="failure",
+        duration_seconds=45,
+        wait_time_seconds=4,
+    ),
+]
+ORDERS: dict[TaskOrdering, list[int]] = {
+    "created": [1, 2, 3, 4],
+    "-created": [4, 3, 2, 1],
+    "finished": [2, 3, 1, 4],
+    "-finished": [4, 1, 3, 2],
+    "state": [4, 2, 3, 1],
+    "-state": [1, 3, 4, 2],
+    "task_type": [4, 2, 1, 3],
+    "-task_type": [3, 1, 4, 2],
+    "duration_seconds": [2, 1, 4, 3],
+    "-duration_seconds": [3, 4, 1, 2],
+    "wait_time_seconds": [1, 2, 4, 3],
+    "-wait_time_seconds": [3, 4, 2, 1],
+}
+
+
+def test_every_ordering_is_seeded_to_give_an_order_of_its_own() -> None:
+    assert set(ORDERS) == set(get_args(cast("object", TaskOrdering.__value__)))
+    assert len({tuple(order) for order in ORDERS.values()}) == len(ORDERS)
+
+
+@pytest.mark.parametrize(("ordering", "expected"), ORDERS.items())
+async def test_each_ordering_sorts_the_tasks(ordering: TaskOrdering, expected: list[int]) -> None:
+    state = seeded()
+    state.tasks = list(SORTED)
+
+    listed = await call(fake(state, writes=False), "list_tasks", ordering=ordering)
+
+    assert ids(listed) == expected
+
+
+async def test_without_an_ordering_the_newest_come_first() -> None:
+    state = seeded()
+    state.tasks = list(SORTED)
+
+    listed = await call(fake(state, writes=False), "list_tasks")
+
+    assert ids(listed) == ORDERS["-created"]
+
+
+async def test_the_filters_acknowledged_result_and_is_complete_choose_the_tasks() -> None:
+    state = seeded()
+    state.tasks = [
+        FakeTask(id=1, task_id="u1", status="failure", message="OCR failed", acknowledged=True),
+        FakeTask(id=2, task_id="u2", status="failure", message="x", duplicate_of=7),
+        FakeTask(id=3, task_id="u3", status="success", document_ids=(12,)),
+        FakeTask(id=4, task_id="u4", status="started"),
+        FakeTask(id=5, task_id="u5", status="pending", acknowledged=True),
+    ]
+    for arguments, expected in (
+        ({"acknowledged": True}, [5, 1]),
+        ({"acknowledged": False}, [4, 3, 2]),
+        ({"result": "ocr FAILED"}, [1]),
+        ({"result": "12"}, [3]),
+        ({"result": "7"}, [2]),
+        ({"result": "duplicate"}, [2]),
+        ({"result": "nothing like it"}, []),
+        ({"is_complete": True}, [3, 2, 1]),
+        ({"is_complete": False}, [5, 4]),
+        ({"acknowledged": False, "is_complete": False}, [4]),
+    ):
+        listed = await call(fake(state, writes=False), "list_tasks", **arguments)
+        assert ids(listed) == expected, arguments
+
+
 # --- the overview and acknowledging all (PLMCP-89.2)
 
 
@@ -228,6 +343,169 @@ async def test_run_task_says_what_paperless_starts_and_what_the_index_sends() ->
     assert "Paperless starts only these three by hand and one per call; call once per type" in text
     assert "new or changed" in text
     assert "rebuild" not in text
+
+
+def when(value: object) -> datetime | None:
+    return None if value is None else datetime.fromisoformat(str(value))
+
+
+async def test_the_summary_by_type_counts_each_type_of_the_last_days() -> None:
+    state, now = seeded(), datetime.now(UTC).replace(microsecond=0)
+    permissions = frozenset({"view_paperlesstask", "view_uisettings"})
+    state.users.append(FakeUser(id=9, username="viewer", permissions=permissions))
+    ok, failed = now - timedelta(hours=3), now - timedelta(hours=2)
+    state.tasks = [
+        FakeTask(
+            id=1,
+            task_id="u1",
+            status="success",
+            created=ok,
+            finished=ok + timedelta(seconds=3),
+            duration_seconds=2,
+            wait_time_seconds=1,
+        ),
+        FakeTask(
+            id=2,
+            task_id="u2",
+            status="failure",
+            created=failed,
+            finished=failed + timedelta(seconds=7),
+            duration_seconds=4,
+            wait_time_seconds=3,
+            owner=2,
+        ),
+        FakeTask(id=3, task_id="u3", status="revoked", created=now - timedelta(hours=1)),
+        FakeTask(id=4, task_id="u4", task_type="mail_fetch", created=now - timedelta(minutes=5)),
+        FakeTask(id=5, task_id="u5", task_type="sanity_check", created=now - timedelta(days=40)),
+    ]
+
+    shown = await call(fake(state, writes=False), "get_task_overview", task_type="mail_fetch")
+    longer = await call(fake(state, writes=False), "get_task_overview", days=60)
+    own = await call(fake(state, writes=False, user="viewer"), "get_task_overview")
+
+    [uploads, mail] = cast("list[Json]", shown["by_type"])
+    assert {**uploads, "last_run": None, "last_success": None, "last_failure": None} == {
+        "task_type": "consume_file",
+        "total": 3,
+        "pending": 0,
+        "success": 1,
+        "failure": 1,
+        "avg_duration_seconds": 3.0,
+        "avg_wait_time_seconds": 2.0,
+        "last_run": None,
+        "last_success": None,
+        "last_failure": None,
+    }
+    assert [when(uploads[key]) for key in ("last_run", "last_success", "last_failure")] == [
+        now - timedelta(hours=1),
+        ok + timedelta(seconds=3),
+        failed + timedelta(seconds=7),
+    ]
+    assert {**mail, "last_run": None} == {
+        "task_type": "mail_fetch",
+        "total": 1,
+        "pending": 1,
+        "success": 0,
+        "failure": 0,
+        "avg_duration_seconds": None,
+        "avg_wait_time_seconds": None,
+        "last_run": None,
+        "last_success": None,
+        "last_failure": None,
+    }
+    assert when(mail["last_run"]) == now - timedelta(minutes=5)
+    assert (shown["days"], shown["by_type_of"]) == (30, "every_user")
+    assert cast("Json", shown["counts"])["total"] == 1
+    assert [row["task_type"] for row in cast("list[Json]", longer["by_type"])] == [
+        "consume_file",
+        "mail_fetch",
+        "sanity_check",
+    ]
+    assert longer["days"] == 60
+    assert own["by_type_of"] == "own_and_unowned"
+    assert [(row["task_type"], row["total"]) for row in cast("list[Json]", own["by_type"])] == [
+        ("consume_file", 2),
+        ("mail_fetch", 1),
+    ]
+
+
+async def test_a_user_who_is_not_staff_acknowledges_all_of_their_own_and_unowned_tasks() -> None:
+    state = seeded()
+    permissions = frozenset({"view_paperlesstask", "change_paperlesstask", "view_uisettings"})
+    state.users.append(FakeUser(id=9, username="viewer", permissions=permissions))
+    state.tasks = [
+        FakeTask(id=1, task_id="u1", status="failure", file_name="admins.pdf", owner=2),
+        FakeTask(id=2, task_id="u2", status="failure", file_name="mine.pdf", owner=9),
+        FakeTask(id=3, task_id="u3", status="success"),
+    ]
+
+    text = await refusal(
+        fake(state, writes=False, user="viewer"), "acknowledge_tasks", all_unacknowledged=True
+    )
+    done = await call(
+        fake(state, user="viewer"),
+        "acknowledge_tasks",
+        all_unacknowledged=True,
+        confirm=True,
+        expected="2-1-0-1-3",
+    )
+
+    assert "mark all 2 tasks nobody acknowledged yet as seen" in text
+    assert "1 failed or cancelled, 0 waiting or running, 1 completed" in text
+    assert "1 of them belongs to nobody" in text
+    assert "'mine.pdf'" in text
+    assert "admins.pdf" not in text
+    assert "confirm=true and expected=2-1-0-1-3" in text
+    assert done["acknowledged"] == 2
+    assert done["message"] == "Acknowledged 2 tasks (they no longer show as new)."
+    assert [t.acknowledged for t in state.tasks] == [False, True, True]
+
+
+# The task types Paperless lists but answers 400 for (docs/api-coverage.toml, decision-93).
+REFUSED = sorted(
+    set(get_args(cast("object", TaskType.__value__)))
+    - set(get_args(cast("object", RunnableTask.__value__)))
+)
+
+
+def test_ten_task_types_cannot_be_started() -> None:
+    assert len(REFUSED) == 10
+
+
+@pytest.mark.parametrize("task_type", REFUSED)
+async def test_a_type_paperless_cannot_start_is_refused_before_it_is_asked(task_type: str) -> None:
+    source = fake()
+    before = len(source.state.tasks)
+
+    text = await refusal(source, "run_task", task_type=task_type, confirm=True)
+
+    assert all(name in text for name in ("train_classifier", "sanity_check", "llm_index"))
+    assert source.sent_writes == []
+    assert len(source.state.tasks) == before
+
+
+@pytest.mark.parametrize(
+    ("task_type", "effect"),
+    [("train_classifier", "train the classifier again"), ("llm_index", "update the AI index")],
+)
+async def test_retraining_and_the_ai_index_start_once_confirmed(
+    task_type: RunnableTask, effect: str
+) -> None:
+    state = seeded()
+    unconfirmed = fake(state)
+
+    text = await refusal(unconfirmed, "run_task", task_type=task_type)
+    confirmed = fake(state)
+    started = await call(confirmed, "run_task", task_type=task_type, confirm=True)
+    listed = await call(fake(state, writes=False), "list_tasks", task_type=task_type)
+
+    assert effect in text
+    assert unconfirmed.sent_writes == []
+    assert confirmed.sent_writes == [("run_task", (task_type,), {})]
+    assert started["task_type"] == task_type
+    assert started["message"] == f"Started {task_type}; follow it with get_task(task_id)."
+    [row] = cast("list[Json]", listed["tasks"])
+    assert (row["task_id"], row["trigger_source"]) == (started["task_id"], "manual")
 
 
 ALL: Json = {"all_unacknowledged": True}

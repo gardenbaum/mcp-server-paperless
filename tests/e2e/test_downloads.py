@@ -249,6 +249,76 @@ async def test_read_only_mode_and_no_directory_mean_nothing_is_saved(
     assert list(tmp_path.iterdir()) == []  # noqa: ASYNC240 -- a test looking at its directory
 
 
+@pytest.mark.decision("decision-97")
+@pytest.mark.parametrize("transport", ["stdio", "http"])
+async def test_the_downloads_of_read_only_toolsets_attach_whole_and_in_parts(
+    stack: Stack, uploaded: Uploaded, transport: str, tmp_path: Path
+) -> None:
+    """core:read and admin:read keep both download tools; they only attach (PLMCP-90.1)."""
+    settings = {
+        "PAPERLESS_MCP_TOOLSETS": "core:read,admin:read",
+        "PAPERLESS_MCP_DOWNLOAD_DIRS": str(tmp_path),
+    }
+    document: Json = {"document_id": uploaded.id, "kind": "original", "version_id": uploaded.id}
+    zipped: Json = {"document_ids": [uploaded.id], "content": "originals"}
+    with contextlib.ExitStack() as running_server:
+        if transport == "stdio":
+            server: ClientTransport = script(stack, settings)
+        else:
+            url = running_server.enter_context(running(stack, **settings))
+            server = StreamableHttpTransport(url, headers={"Authorization": f"Bearer {MCP_TOKEN}"})
+        async with Client(server) as client:
+            tools = {t.name: t for t in await client.list_tools()}
+            report, whole = opened(await client.call_tool("download_document", document))
+            parts = await all_parts(client, "download_document", document)
+            _, archive = opened(await client.call_tool("bulk_download", zipped))
+            archive_parts = await all_parts(client, "bulk_download", zipped, 100)
+            saving = await client.call_tool(
+                "download_document",
+                {**document, "save_dir": str(tmp_path)},
+                raise_on_error=False,
+            )
+
+    assert {"download_document", "bulk_download"} <= set(tools)
+    assert {"update_document", "delete_document", "create_user"}.isdisjoint(tools)
+    for name in ("download_document", "bulk_download"):
+        properties = cast("Json", tools[name].input_schema["properties"])
+        assert "save_dir" not in properties, name
+        hints = tools[name].annotations
+        assert hints is not None
+        assert hints.read_only_hint is True, name
+    assert (report["delivered"], whole, parts) == (True, uploaded.original, uploaded.original)
+    assert archive_parts == archive
+    with zipfile.ZipFile(io.BytesIO(archive)) as opened_zip:
+        assert [opened_zip.read(n) for n in opened_zip.namelist()] == [uploaded.text]
+    assert saving.is_error
+    assert "save_dir" in str(saving.content)
+    assert list(tmp_path.iterdir()) == []  # noqa: ASYNC240 -- a test looking at its directory
+
+
+@pytest.mark.decision("decision-97")
+async def test_a_read_only_core_attaches_while_admin_still_saves_over_stdio(
+    stack: Stack, uploaded: Uploaded, tmp_path: Path
+) -> None:
+    """A read-only core never saves; the download tool of the writing admin toolset does."""
+    where = str(tmp_path)
+    settings = {"PAPERLESS_MCP_TOOLSETS": "core:read,admin", "PAPERLESS_MCP_DOWNLOAD_DIRS": where}
+    document: Json = {"document_id": uploaded.id, "kind": "archive", "version_id": uploaded.id}
+    zipped: Json = {"document_ids": [uploaded.id], "content": "originals", "save_dir": where}
+    async with Client(script(stack, settings)) as client:
+        tools = {t.name: t for t in await client.list_tools()}
+        report, whole = opened(await client.call_tool("download_document", document))
+        saved, _ = opened(await client.call_tool("bulk_download", zipped))
+
+    assert "save_dir" not in cast("Json", tools["download_document"].input_schema["properties"])
+    assert "save_dir" in cast("Json", tools["bulk_download"].input_schema["properties"])
+    assert (report["delivered"], whole) == (True, uploaded.archive)
+    assert saved["filename"] == "documents.zip"
+    assert [p.name for p in tmp_path.iterdir()] == ["documents.zip"]  # noqa: ASYNC240 -- a test looking at its directory
+    with zipfile.ZipFile(tmp_path / "documents.zip") as opened_zip:
+        assert [opened_zip.read(n) for n in opened_zip.namelist()] == [uploaded.text]
+
+
 async def test_a_document_whose_file_is_lost_is_read_and_the_file_said_to_be_missing(
     stack: Stack,
 ) -> None:

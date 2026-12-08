@@ -1,29 +1,59 @@
-"""Contract of a whole selection in one request and of rows with chosen fields (decision-69)."""
+"""Contract of selections: of documents (decision-69) and of toolsets (decision-97).
 
+Documents: a whole selection in one request, and rows with chosen fields.
+
+Toolsets: what a toolset selected read-only (`name:read`, PLMCP-90.1) leaves of downloads and
+prompts is decided at the start; these tests run the assembled server on the ports of a contract
+backend, so that what is left still works there. A wrong selection stops the server before it
+builds a port, and the selection its message names starts one.
+"""
+
+import base64
+import io
+import json
+import uuid
+import zipfile
+from dataclasses import fields
 from datetime import date, timedelta
 from typing import TYPE_CHECKING, cast
 
 import pytest
 from fakes.accounts import PUBLIC_ASN, PUBLIC_NOTE
+from fastmcp import Client
+from harness import paperless_settings, server_settings
+from mcp.shared.exceptions import MCPError
+from mcp.types import BlobResourceContents, EmbeddedResource, TextContent
+from pydantic import ValidationError
 
+from contract.serving import assemble
 from mcp_server_paperless.domain.documents import DocumentQuery
 from mcp_server_paperless.domain.errors import (
     AnswerTooLarge,
+    InvalidConfiguration,
     NotFound,
     PermissionDenied,
     Validation,
 )
 from mcp_server_paperless.domain.selection import DocumentRow, SelectionFilters
 from mcp_server_paperless.paperless.auth import StaticTokenProvider
+from mcp_server_paperless.server import NO_TOOLS, create_server
+from mcp_server_paperless.server import Ports as ServerPorts
 from mcp_server_paperless.services.documents import DocumentService
 from mcp_server_paperless.services.taxonomy import TaxonomyResolver
+from mcp_server_paperless.tools._shared import TOOL_TOOLSETS
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+    from pathlib import Path
+
+    from fastmcp import FastMCP
+    from fastmcp.client.client import CallToolResult
     from pydantic import JsonValue
 
     from contract.conftest import Backend, Ports
     from mcp_server_paperless.domain.documents import DocumentPage
     from mcp_server_paperless.domain.selection import ReadField
+    from mcp_server_paperless.paperless.client import PaperlessClient
 
 pytestmark = [pytest.mark.anyio, pytest.mark.decision("decision-69")]
 
@@ -249,3 +279,244 @@ async def test_a_row_says_whether_the_user_may_change_it(backend: Backend) -> No
     )
 
     assert {found.id: found.user_can_change for found in rows} == {viewed: False, changed: True}
+
+
+# --- toolsets selected read-only (PLMCP-90.1, decision-97)
+
+FILE, ARCHIVE = "DocumentReader.get_document_file", "AdminReader.download_documents"
+OPEN_FILE, OPEN_ARCHIVE = "DocumentReader.open_document_file", "AdminReader.open_archive"
+SEARCH = "DocumentReader.search_documents"
+PROMPTS = {"triage_inbox", "find_document", "annual_review", "cleanup_taxonomy"}
+
+type Json = dict[str, object]
+
+
+def text_document(backend: Backend) -> tuple[int, bytes]:
+    """A new plain text document of the admin (no OCR on the live stack) and its file."""
+    title = f"contract-download-{uuid.uuid4().hex}"
+    content = f"{title} words to download".encode()
+    return backend.upload(title, f"{title}.txt", content, "text/plain"), content
+
+
+def serving(ports: Ports, root: Path, *toolsets: str) -> FastMCP:
+    """The server over stdio with `root` for downloads: the only way saving is offered."""
+    settings = server_settings(10.0, toolsets=toolsets, download_dirs=[str(root)])
+    return assemble(ports, settings, stdio=True)
+
+
+def report(result: CallToolResult) -> tuple[Json, bytes | None]:
+    """What a download tool answers, and the bytes it attaches (None when nothing is)."""
+    assert not result.is_error, result.content
+    first, *rest = result.content
+    assert isinstance(first, TextContent)
+    if not rest:
+        return cast("Json", json.loads(first.text)), None
+    [embedded] = rest
+    assert isinstance(embedded, EmbeddedResource)
+    assert isinstance(embedded.resource, BlobResourceContents)
+    return cast("Json", json.loads(first.text)), base64.b64decode(embedded.resource.blob)
+
+
+def members(archive: bytes) -> list[bytes]:
+    with zipfile.ZipFile(io.BytesIO(archive)) as opened:
+        return [opened.read(name) for name in opened.namelist()]
+
+
+# --- downloads
+
+
+@pytest.mark.decision("decision-97")
+@pytest.mark.contract(FILE)
+@pytest.mark.contract(ARCHIVE)
+async def test_a_read_only_toolset_attaches_the_file_from_paperless_and_saves_nothing(
+    backend: Backend, tmp_path: Path
+) -> None:
+    document, content = text_document(backend)
+    server = serving(backend.admin, tmp_path, "core:read", "admin:read")
+    saving = {"save_dir": str(tmp_path), "confirm": True}
+    archive = {"document_ids": [document], "content": "originals"}
+
+    async with Client(server) as client:
+        tools = {tool.name: tool for tool in await client.list_tools()}
+        one = await client.call_tool("download_document", {"document_id": document})
+        both = await client.call_tool("bulk_download", archive)
+        refused = [
+            await client.call_tool(name, {**arguments, **saving}, raise_on_error=False)
+            for name, arguments in (
+                ("download_document", {"document_id": document}),
+                ("bulk_download", archive),
+            )
+        ]
+
+    for name in ("download_document", "bulk_download"):
+        assert "save_dir" not in cast("Json", tools[name].input_schema["properties"]), name
+    found, attached = report(one)
+    assert attached == content
+    assert (found["document_id"], found["delivered"]) == (document, True)
+    assert "save_dir" not in str(found["note"])  # no hint to what is not there
+    zipped, archived = report(both)
+    assert archived is not None
+    assert members(archived) == [content]
+    assert zipped["delivered"] is True
+    for result in refused:
+        assert result.is_error
+        assert "save_dir" in str(result.content)
+    assert list(tmp_path.iterdir()) == []  # noqa: ASYNC240 -- a test looking at its directory
+
+
+@pytest.mark.decision("decision-97")
+@pytest.mark.contract(OPEN_FILE)
+@pytest.mark.contract(OPEN_ARCHIVE)
+async def test_beside_a_read_only_toolset_the_writable_one_still_saves_from_paperless(
+    backend: Backend, tmp_path: Path
+) -> None:
+    document, content = text_document(backend)
+    archive = {"document_ids": [document], "content": "originals", "save_dir": str(tmp_path)}
+
+    async with Client(serving(backend.admin, tmp_path, "core:read", "admin")) as client:
+        attached = await client.call_tool("download_document", {"document_id": document})
+        saved = await client.call_tool("bulk_download", {**archive, "save_as": "both.zip"})
+    async with Client(serving(backend.admin, tmp_path, "core", "admin:read")) as client:
+        kept = await client.call_tool(
+            "download_document",
+            {"document_id": document, "save_dir": str(tmp_path), "save_as": "one.txt"},
+        )
+
+    assert report(attached)[1] == content
+    zipped, nothing = report(saved)
+    assert nothing is None
+    assert zipped["filename"] == "both.zip"
+    assert members((tmp_path / "both.zip").read_bytes()) == [content]
+    one, none = report(kept)
+    assert none is None
+    assert one["filename"] == "one.txt"
+    assert (tmp_path / "one.txt").read_bytes() == content
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["both.zip", "one.txt"]  # noqa: ASYNC240 -- the test's own
+
+
+# --- prompts
+
+
+async def prompts(server: FastMCP) -> set[str]:
+    async with Client(server) as client:
+        return {prompt.name for prompt in await client.list_prompts()}
+
+
+@pytest.mark.decision("decision-97")
+@pytest.mark.contract(SEARCH)
+async def test_prompts_that_need_a_hidden_tool_are_not_offered_and_the_others_work(
+    backend: Backend,
+) -> None:
+    ports = backend.admin
+    mixed = assemble(ports, server_settings(10.0, toolsets=["core", "mail:read", "bulk:read"]))
+    reading = assemble(ports, server_settings(10.0, toolsets=["core:read", "bulk"]))
+
+    async with Client(reading) as client:
+        offered = {prompt.name for prompt in await client.list_prompts()}
+        tools = {tool.name for tool in await client.list_tools()}
+        rendered = await client.get_prompt("find_document", {"description": "the acme invoice"})
+        searched = await client.call_tool("search_documents", {"title_contains": PUBLIC})
+        hidden: dict[str, str] = {}
+        for name in PROMPTS - {"find_document"}:
+            with pytest.raises(MCPError) as raised:
+                _ = await client.get_prompt(
+                    name, {"year": "2025"} if name == "annual_review" else {}
+                )
+            hidden[name] = str(raised.value)
+
+    assert await prompts(mixed) == PROMPTS
+    assert offered == {"find_document"}
+    named = {"list_taxonomy", "search_documents", "get_document", "get_document_content"}
+    assert named <= tools
+    assert {"create_taxonomy_item", "update_document", "delete_taxonomy_item"}.isdisjoint(tools)
+    assert "the acme invoice" in str(rendered.messages)
+    assert searched.structured_content is not None
+    rows = cast("list[Json]", searched.structured_content["documents"])
+    assert [row["title"] for row in rows] == [PUBLIC]
+    assert all("Unknown prompt" in message for message in hidden.values()), hidden
+
+
+# --- a wrong selection
+
+TASK_TOOLS = sorted(tool for tool, toolset in TOOL_TOOLSETS.items() if toolset == "tasks")
+EVERY_TOOLSET = sorted({*TOOL_TOOLSETS.values()} - {"mail"})
+# What is written, what the message says, and the selection that follows the message.
+WRONG = [
+    ((["core", "mail:ro"], ()), "Did you mean mail:read?", (["core", "mail:read"], (), False)),
+    ((["cor:read"], ()), "Did you mean core:read?", (["core:read"], (), False)),
+    ((["all:read"], ()), "PAPERLESS_MCP_READ_ONLY=true", (["all"], (), True)),
+    ((["core", "core:read"], ()), "both with and without :read: core.", (["core"], (), False)),
+    ((["tasks:read"], TASK_TOOLS), NO_TOOLS, (["tasks:read"], ["get_system_report"], False)),
+    (
+        (["core"], ["get_documnet"]),
+        "Did you mean get_document?",
+        (["core"], ["get_document"], False),
+    ),
+]
+
+
+def recording(
+    ports: Ports, built: list[PaperlessClient]
+) -> Callable[[PaperlessClient], ServerPorts]:
+    """The ports of `ports` for the server, noting each start that builds them."""
+
+    def build(client: PaperlessClient) -> ServerPorts:
+        built.append(client)
+        same = {field.name: getattr(ports, field.name) for field in fields(ServerPorts)}
+        return ServerPorts(**same)  # pyright: ignore[reportAny] -- by name
+
+    return build
+
+
+@pytest.mark.decision("decision-97")
+@pytest.mark.contract("InstanceReader.get_overview")
+@pytest.mark.parametrize(("written", "says", "fixed"), WRONG)
+async def test_a_wrong_selection_stops_the_server_and_what_it_says_starts_one(
+    backend: Backend,
+    written: tuple[list[str], Sequence[str]],
+    says: str,
+    fixed: tuple[list[str], Sequence[str], bool],
+) -> None:
+    built: list[PaperlessClient] = []
+    toolsets, disabled = written
+
+    with pytest.raises(InvalidConfiguration) as raised:
+        _ = create_server(
+            paperless_settings(),
+            server_settings(10.0, toolsets=toolsets, disabled_tools=disabled),
+            ports=recording(backend.admin, built),
+        )
+    toolsets, disabled, read_only = fixed
+    server = create_server(
+        paperless_settings(),
+        server_settings(10.0, toolsets=toolsets, disabled_tools=disabled, read_only=read_only),
+        ports=recording(backend.admin, built),
+    )
+    async with Client(server) as client:
+        overview = await client.call_tool("get_instance_overview", raise_on_error=False)
+        offered = {tool.name for tool in await client.list_tools()}
+
+    assert says in raised.value.message
+    assert len(built) == 1  # only the selection that follows the message reached the ports
+    assert offered
+    if "get_instance_overview" in offered:
+        assert overview.structured_content is not None
+        assert overview.structured_content["paperless_version"] == backend.expected_version
+
+
+@pytest.mark.decision("decision-97")
+@pytest.mark.contract("MailReader.list_mail_rules")
+async def test_all_beside_another_entry_is_refused_and_every_toolset_listed_is_not(
+    backend: Backend,
+) -> None:
+    with pytest.raises(ValidationError, match="list every toolset"):
+        _ = server_settings(10.0, toolsets=["all", "mail:read"])
+
+    listed = server_settings(10.0, toolsets=[*EVERY_TOOLSET, "mail:read"])
+    async with Client(assemble(backend.admin, listed)) as client:
+        rules = await client.call_tool("list_mail_rules")
+        offered = {tool.name for tool in await client.list_tools()}
+
+    assert not rules.is_error
+    assert "delete_mail_rule" not in offered
+    assert "delete_taxonomy_item" in offered

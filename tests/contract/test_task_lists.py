@@ -1,17 +1,24 @@
 """Contract of TaskListReader and TaskListWriter: the same assertions on the fake and live one.
 
-Tasks are started by hand only as `sanity_check`, which changes nothing; its row is acknowledged
+Tasks are started by hand mostly as `sanity_check`, which changes nothing; `train_classifier` and
+`llm_index` are started once each, as the E2E suite does too, and their rows are acknowledged
 afterwards. Other tests add tasks to the live stack meanwhile, so a test looks for its own rows.
 """
 
 from typing import TYPE_CHECKING, cast
 
 import pytest
+from fastmcp import Client
+from harness import server_settings
 
+from contract.serving import assemble
 from mcp_server_paperless.domain.errors import NotFound, PermissionDenied, Validation
 from mcp_server_paperless.domain.task_lists import TaskFilters, TaskOrdering, TaskRow
+from mcp_server_paperless.tools._shared import TOOL_TOOLSETS
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from contract.conftest import Backend
     from mcp_server_paperless.domain.ports import TaskListReader
     from mcp_server_paperless.domain.task_lists import RunnableTask
@@ -34,6 +41,8 @@ REFUSED = (
     *("check_workflows", "consume_file", "empty_trash", "index_optimize", "mail_fetch"),
     "reprocess_document",
 )
+# Whether a row has what a filter filters for.
+type Holds = Callable[[TaskRow], bool]
 
 
 @pytest.mark.contract(RUN)
@@ -65,6 +74,58 @@ async def test_a_task_is_started_listed_and_acknowledged(backend: Backend) -> No
         _ = await writes.acknowledge_tasks([found.id, found.id])
     with pytest.raises(Validation):
         _ = await writes.acknowledge_tasks([UNKNOWN * 1000])
+
+
+@pytest.mark.contract(RUN)
+@pytest.mark.contract("TaskReader.get_task")
+@pytest.mark.parametrize("kind", ["train_classifier", "llm_index"])
+async def test_the_other_types_paperless_starts_by_hand_are_started_and_listed(
+    backend: Backend, kind: RunnableTask
+) -> None:
+    listing, writes = backend.admin.task_lists, backend.admin.task_list_writes
+
+    task_id = await writes.run_task(kind)
+
+    # Whether the task has ended yet is the worker's business: it is known and has not failed.
+    status = await backend.admin.tasks.get_task(task_id)
+    row = (await rows(listing, TaskFilters(task_types=(kind,), acknowledged=False)))[task_id]
+    assert task_id
+    assert (status.task_id, status.task_type) == (task_id, kind)
+    assert status.state not in {"failure", "revoked"}, status.message
+    assert (row.task_type, row.trigger_source, row.owner) == (kind, "manual", None)
+    assert not row.file_name
+    assert await writes.acknowledge_tasks([row.id]) == 1
+    left = await rows(listing, TaskFilters(task_types=(kind,), acknowledged=False))
+    assert task_id not in left
+
+
+@pytest.mark.contract(LIST_TASKS)
+@pytest.mark.contract(RUN)
+@pytest.mark.decision("decision-93")
+async def test_the_task_tools_are_in_the_toolset_tasks_and_not_in_admin(backend: Backend) -> None:
+    good = backend.consume(succeed=True)
+    moved = {tool for tool, toolset in TOOL_TOOLSETS.items() if toolset == "tasks"}
+
+    async with Client(assemble(backend.admin, server_settings(10.0, toolsets=["tasks"]))) as tasks:
+        offered = {tool.name for tool in await tasks.list_tools()}
+        listed = await tasks.call_tool("list_tasks", {"task_type": "consume_file"})
+    async with Client(assemble(backend.admin, server_settings(10.0, toolsets=["admin"]))) as admin:
+        administration = {tool.name for tool in await admin.list_tools()}
+        refused = await admin.call_tool("list_tasks", raise_on_error=False)
+        started = await admin.call_tool(
+            "run_task", {"task_type": "sanity_check", "confirm": True}, raise_on_error=False
+        )
+
+    assert {"list_tasks", "get_task_overview", "acknowledge_tasks", "run_task"} <= moved
+    assert offered == moved
+    assert moved.isdisjoint(administration)
+    assert {"get_user", "bulk_download"} <= administration
+    assert listed.structured_content is not None
+    found = cast("list[dict[str, object]]", listed.structured_content["tasks"])
+    assert good in {row["task_id"] for row in found}
+    for result in (refused, started):
+        assert result.is_error
+        assert "Unknown tool" in str(result.content)
 
 
 @pytest.mark.contract(LIST_TASKS)
@@ -154,6 +215,54 @@ async def test_every_filter_keeps_what_matches_and_leaves_out_the_rest(backend: 
     ]
     for filters, kept, left_out in cases:
         found = await rows(listing, filters)
+        assert kept <= found.keys(), filters
+        assert left_out.isdisjoint(found), filters
+
+
+@pytest.mark.contract(LIST_TASKS)
+@pytest.mark.contract(ACKNOWLEDGE)
+async def test_every_row_a_filter_keeps_has_what_it_filters_for(backend: Backend) -> None:
+    """Each filter against every row it leaves, not only against the rows of the test."""
+    listing = backend.admin.task_lists
+    good, bad = backend.consume(succeed=True), backend.consume(succeed=False)
+    check = await backend.admin.task_list_writes.run_task("sanity_check")
+    everything = await rows(listing, TaskFilters())
+    success, failure = everything[good], everything[bad]
+    assert await backend.admin.task_list_writes.acknowledge_tasks([failure.id]) == 1
+    owner, when = cast("int", success.owner), failure.created
+    ended = {"success", "failure", "revoked"}
+
+    cases: list[tuple[TaskFilters, Holds, set[str], set[str]]] = [
+        (TaskFilters(states=("failure",)), lambda r: r.state == "failure", {bad}, {good}),
+        (
+            TaskFilters(states=("success", "revoked")),
+            lambda r: r.state in {"success", "revoked"},
+            {good},
+            {bad},
+        ),
+        (
+            TaskFilters(task_types=("sanity_check",)),
+            lambda r: r.task_type == "sanity_check",
+            {check},
+            {good, bad},
+        ),
+        (
+            TaskFilters(trigger_sources=("manual",)),
+            lambda r: r.trigger_source == "manual",
+            {check},
+            {good, bad},
+        ),
+        (TaskFilters(acknowledged=True), lambda r: r.acknowledged, {bad}, {good, check}),
+        (TaskFilters(acknowledged=False), lambda r: not r.acknowledged, {good, check}, {bad}),
+        (TaskFilters(is_complete=True), lambda r: r.state in ended, {good, bad}, set()),
+        (TaskFilters(is_complete=False), lambda r: r.state not in ended, set(), {good, bad}),
+        (TaskFilters(owner=owner), lambda r: r.owner == owner, {good, bad}, {check}),
+        (TaskFilters(created_from=when), lambda r: r.created >= when, {bad, check}, {good}),
+        (TaskFilters(created_to=when), lambda r: r.created <= when, {good, bad}, {check}),
+    ]
+    for filters, holds, kept, left_out in cases:
+        found = await rows(listing, filters)
+        assert all(holds(row) for row in found.values()), filters
         assert kept <= found.keys(), filters
         assert left_out.isdisjoint(found), filters
 

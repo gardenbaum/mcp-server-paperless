@@ -6,22 +6,25 @@ The seed's ids differ between the backends, so every test looks them up by name 
 import hashlib
 import uuid
 from datetime import timedelta
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from e2e.helpers import pdf, pdf_pages
 from fakes.accounts import PRIVATE_CONTENT, PUBLIC_ASN, PUBLIC_NOTE
 
-from mcp_server_paperless.domain.documents import DocumentQuery
+from mcp_server_paperless.domain.documents import DocumentPatch, DocumentQuery
 from mcp_server_paperless.domain.errors import NotFound, PermissionDenied, Validation
+from mcp_server_paperless.paperless.auth import StaticTokenProvider
 from mcp_server_paperless.rendering.runner import ChildRenderer
+from mcp_server_paperless.services.documents import HISTORY_LIMIT, DocumentService
 from mcp_server_paperless.services.pages import PageService
+from mcp_server_paperless.services.taxonomy import TaxonomyResolver
 
 if TYPE_CHECKING:
     from e2e.helpers import FilePart
 
     from contract.conftest import Backend, Ports
-    from mcp_server_paperless.domain.documents import DocumentHit, FileVersion
+    from mcp_server_paperless.domain.documents import DocumentHistory, DocumentHit, FileVersion
     from mcp_server_paperless.domain.taxonomy import TaxonomyKind
 
 pytestmark = [pytest.mark.anyio, pytest.mark.decision("decision-8")]
@@ -778,6 +781,55 @@ async def test_the_history_holds_every_correction_without_its_text(backend: Back
     assert "contract corrected text" not in repr(entries)
     stamps = [entry.timestamp for entry in entries]
     assert stamps == sorted(stamps, reverse=True)
+
+
+CHANGES = 60
+
+
+@pytest.mark.contract("DocumentReader.list_document_history")
+@pytest.mark.contract("DocumentWriter.update_document")
+@pytest.mark.decision("decision-95")
+async def test_sixty_changes_of_the_history_are_read_page_by_page_in_order(
+    backend: Backend,
+) -> None:
+    """History older than the newest 50 entries (PLMCP-89.3): every change once, newest first."""
+    ports = backend.admin
+    document_id = backend.new_document()
+    text = f"contract history text {uuid.uuid4().hex}"
+    _ = await ports.document_writes.set_document_text(document_id, document_id, text)
+    titles = [f"contract-history-{uuid.uuid4().hex[:8]}-{number}" for number in range(CHANGES)]
+    for title in titles:
+        _ = await ports.document_writes.update_document(document_id, DocumentPatch(title=title))
+    taxonomy = TaxonomyResolver(ports.taxonomy, StaticTokenProvider("t"), ttl=60.0)
+    service = DocumentService(ports.documents, ports.trash, taxonomy, web_url="https://p.example")
+
+    pages: list[DocumentHistory] = []
+    page: int | None = 1
+    while page is not None:
+        read = await service.get(document_id, ["history"], history_page=page)
+        assert read.history is not None
+        pages.append(read.history)
+        page = read.history.next_page
+    with pytest.raises(Validation, match=f"Page {len(pages) + 1} of the history does not exist"):
+        _ = await service.get(document_id, ["history"], history_page=len(pages) + 1)
+
+    entries = [entry for found in pages for entry in found.entries]
+    total = pages[0].total
+    assert total >= CHANGES + 1  # and the new text
+    assert len(pages) == -(-total // HISTORY_LIMIT) >= 2
+    assert [found.page for found in pages] == list(range(1, len(pages) + 1))
+    assert all(len(found.entries) == HISTORY_LIMIT and found.truncated for found in pages[:-1])
+    assert not pages[-1].truncated
+    assert len(entries) == len({entry.id for entry in entries}) == total
+    assert [entry.id for entry in entries] == sorted((e.id for e in entries), reverse=True)
+    renamed = [
+        cast("list[str]", entry.changes["title"])[1]
+        for entry in entries
+        if entry.action == "update" and "title" in entry.changes
+    ]
+    assert renamed[:CHANGES] == titles[::-1]
+    assert any("content" in entry.changes for entry in entries)
+    assert text not in repr(entries)  # that the text changed is told, the text never
 
 
 @pytest.mark.contract("DocumentReader.list_document_history")

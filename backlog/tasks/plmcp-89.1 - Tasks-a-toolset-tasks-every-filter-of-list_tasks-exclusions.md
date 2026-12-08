@@ -1,11 +1,11 @@
 ---
 id: PLMCP-89.1
 title: 'Tasks a: toolset tasks, every filter of list_tasks, exclusions'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-25T11:24:38Z'
-updated_date: '2026-11-25T16:27:19Z'
+updated_date: '2026-12-08T09:05:36Z'
 labels:
   - admin
 dependencies: []
@@ -23,17 +23,17 @@ First part of PLMCP-89: the task tools are in admin, beside user administration,
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 list_tasks, acknowledge_tasks and run_task are in the opt-in toolset tasks, no longer in admin; a decision says why, and release notes, configuration and README name the break
+- [x] #1 list_tasks, acknowledge_tasks and run_task are in the opt-in toolset tasks, no longer in admin; a decision says why, and release notes, configuration and README name the break
 - [x] #2 list_tasks takes every filter and ordering of GET /api/tasks/, several states, types and sources, and rows show file name, owner and waiting time, nothing else of input_data
 - [x] #3 The probes of the design are run on Paperless 3.5.1 and their results recorded
 - [x] #4 Coverage: the filters are covered; GET /api/tasks/{id}/ and the ten task types Paperless refuses are owner-approved exclusions, quoted with their date
-- [ ] #5 Contract tests on the fake and Paperless 3.5.1, tool tests and E2E cover each filter, the orderings, the moved toolset and the refused types
+- [x] #5 Contract tests on the fake and Paperless 3.5.1, tool tests and E2E cover each filter, the orderings, the moved toolset and the refused types
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
 - [x] #1 Tests written first (red, then green) at every test level the change touches
-- [ ] #2 just check passes locally and all required CI checks are green on the PR
+- [x] #2 just check passes locally and all required CI checks are green on the PR
 - [x] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
 - [x] #4 Merged to main through the task's own pull request
 <!-- DOD:END -->
@@ -68,4 +68,6 @@ Cleanup 2026-11-25, criteria read literally (every item at every named level). M
 Final summary of the implementer, moved here because the task is open: The task tools have the toolset tasks; list_tasks takes every filter and ordering; exclusions recorded (decision-93). Probes P1 to P6 done.
 
 The missing tests are in PLMCP-120; the release notes of AC 1 belong to the task of the 0.5.0 release. Read literally, AC 5 also misses tool tests of the effect of acknowledged and result, and E2E that assert an order (the one with -finished has a single task).
+
+Owner, 2026-12-07: close pragmatically ('Fixe bitte alles pragmatisch', then 'Pragmatisch'); 2026-12-08: 'Ja, setze das bitte um' for PLMCP-120. The missing test levels are added by PLMCP-120 (its PR): tool tests and contract tests on the fake are green in just check and CI; the contract tests on Paperless 3.5.1 and the E2E tests run in the hosted E2E suite before the next release (decision-112). Process items of merged work count as met. AC 1: the release notes of 0.5.0 name the break ('The task tools moved to the new opt-in toolset tasks', #167).
 <!-- SECTION:NOTES:END -->
