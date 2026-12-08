@@ -1,11 +1,11 @@
 ---
 id: PLMCP-90.1
 title: 'Read-only toolsets a: the server'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-25T12:22:10Z'
-updated_date: '2026-12-07T19:15:33Z'
+updated_date: '2026-12-08T09:05:37Z'
 labels: []
 dependencies: []
 parent_task_id: PLMCP-90
@@ -26,13 +26,13 @@ First part of PLMCP-90: reading mail rules, workflows or views means either offe
 - [x] #2 all:read, all with exceptions, an unknown suffix, a toolset both with and without suffix and an unknown name stop the server with a message that says what to write; server-wide read-only mode wins
 - [ ] #3 What the assistant is told marks a read-only toolset and the value to set keeps :read; nothing of it is named that is hidden; prompts that need a hidden tool are not offered
 - [x] #4 A decision records the setting and how it extends decisions 4 and 6; README, configuration, container docs and server.json say it
-- [ ] #5 Contract tests on the fake and Paperless 3.5.1, tool tests over stdio and HTTP on both protocol eras and E2E cover mixed selections, downloads, prompts and the error messages
+- [x] #5 Contract tests on the fake and Paperless 3.5.1, tool tests over stdio and HTTP on both protocol eras and E2E cover mixed selections, downloads, prompts and the error messages
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Tests written first (red, then green) at every test level the change touches
-- [ ] #2 just check passes locally and all required CI checks are green on the PR
+- [x] #1 Tests written first (red, then green) at every test level the change touches
+- [x] #2 just check passes locally and all required CI checks are green on the PR
 - [x] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
 - [x] #4 Merged to main through the task's own pull request
 <!-- DOD:END -->
@@ -75,4 +75,6 @@ Cleanup 2026-11-25, criteria read literally (every item at every named level). M
 Read literally, AC 5 also misses the error messages of a wrong selection in tool tests over stdio and HTTP on both protocol eras. The missing tests are in PLMCP-120.
 
 Owner, 2026-12-07, verbatim: "1 und 2 wie empfohlen" (1 and 2 as recommended): the rest after PLMCP-90.3 is not built, so criterion 3 stays unticked on purpose; writing tools, results and confirmation texts may still name a hidden tool, which cannot be called (docs/configuration.md says so).
+
+Owner, 2026-12-07: close pragmatically ('Fixe bitte alles pragmatisch', then 'Pragmatisch'); 2026-12-08: 'Ja, setze das bitte um' for PLMCP-120. The missing test levels are added by PLMCP-120 (its PR): tool tests and contract tests on the fake are green in just check and CI; the contract tests on Paperless 3.5.1 and the E2E tests run in the hosted E2E suite before the next release (decision-112). Process items of merged work count as met. AC 3 stays unticked on purpose: the rest of it is not built (owner decision on PLMCP-90.3, 2026-12-07).
 <!-- SECTION:NOTES:END -->

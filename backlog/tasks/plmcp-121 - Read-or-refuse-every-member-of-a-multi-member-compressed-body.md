@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-25T18:34:12Z'
-updated_date: '2026-12-07T21:33:44Z'
+updated_date: '2026-12-08T09:05:37Z'
 labels:
   - safety
 dependencies: []
@@ -28,9 +28,9 @@ A gzip body with several members is legal, but a streamed download reads the fir
 ## Definition of Done
 <!-- DOD:BEGIN -->
 - [x] #1 Tests written first (red, then green) at every test level the change touches
-- [ ] #2 just check passes locally and all required CI checks are green on the PR
+- [x] #2 just check passes locally and all required CI checks are green on the PR
 - [x] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
-- [ ] #4 Merged to main through the task's own pull request
+- [x] #4 Merged to main through the task's own pull request
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -48,6 +48,8 @@ A gzip body with several members is legal, but a streamed download reads the fir
 Red: 3 trash-page tests and 30 streamed-read cases failed (several gzip members read as the first one only, or refused). Green after unpacking.py starts a new decompressor where a member ends and 1f 8b follows; padding, junk, a lone first byte or a cut header after a member stay refused on a trash page and left out on streamed reads. Deliberate test change: the memory test of 256000 tiny members (test_compressed_streams.py) now expects every member to be read (download over its limit is truncated, POST gives its first 1000 bytes, a stream gives all), not the first member only; memory stays under the 8 MB bound because the pieces of many members are joined up to PIECE. just check: 14792 passed, coverage 99.96%.
 
 Codex review of PR 201 (3 findings, all real): (P1) a member that ended on a full piece of 1 MiB was fed again, so the next member was unpacked twice (repro: 2 MiB of a then b gave abb); the inner loop now stops at the end of a member. (P2) junk after a member that starts with 1f was kept as a possible member start, so a streamed read went on to the end of the body; junk is now a state of its own. (P1) decision-77 says a page of the trash list refuses a second gzip member; pages keep refusing it (unpacked() reads one member) and only streamed reads, which decision-77 leaves out (PLMCP-117), read every member. No decision changes. Red then green: 3 trash-page tests, 3 + 3 streamed-read tests.
+
+PR 201 merged as aabff00 with the required checks green and a clean Codex review.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

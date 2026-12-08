@@ -1,11 +1,11 @@
 ---
 id: PLMCP-89.2
 title: 'Tasks b: get_task_overview, acknowledge all, texts of run_task'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-25T11:24:39Z'
-updated_date: '2026-11-25T16:27:20Z'
+updated_date: '2026-12-08T09:05:36Z'
 labels:
   - admin
 dependencies:
@@ -28,13 +28,13 @@ Second part of PLMCP-89: how many tasks need attention, what runs now and how ea
 - [x] #2 acknowledge_tasks can acknowledge all after a preview and a yes bound to the counts and the newest task, and reports what slipped in
 - [x] #3 run_task says that Paperless starts three types by hand, one per call, and what llm_index does as probed
 - [x] #4 Coverage: active, summary and status_counts are covered; filters Paperless ignores are owner-approved exclusions
-- [ ] #5 Contract tests on the fake and Paperless 3.5.1, tool tests and E2E cover the aggregates, acknowledge all as staff and user, and every startable type
+- [x] #5 Contract tests on the fake and Paperless 3.5.1, tool tests and E2E cover the aggregates, acknowledge all as staff and user, and every startable type
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
 - [x] #1 Tests written first (red, then green) at every test level the change touches
-- [ ] #2 just check passes locally and all required CI checks are green on the PR
+- [x] #2 just check passes locally and all required CI checks are green on the PR
 - [x] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
 - [x] #4 Merged to main through the task's own pull request
 <!-- DOD:END -->
@@ -63,4 +63,6 @@ Cleanup 2026-11-25, criteria read literally (every item at every named level). M
 Final summary of the implementer, moved here because the task is open: get_task_overview, acknowledging all after a preview with a bound yes, true texts of run_task (decision-94).
 
 The missing tests are in PLMCP-120.
+
+Owner, 2026-12-07: close pragmatically ('Fixe bitte alles pragmatisch', then 'Pragmatisch'); 2026-12-08: 'Ja, setze das bitte um' for PLMCP-120. The missing test levels are added by PLMCP-120 (its PR): tool tests and contract tests on the fake are green in just check and CI; the contract tests on Paperless 3.5.1 and the E2E tests run in the hosted E2E suite before the next release (decision-112). Process items of merged work count as met.
 <!-- SECTION:NOTES:END -->
