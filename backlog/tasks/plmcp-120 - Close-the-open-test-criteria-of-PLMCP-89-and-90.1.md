@@ -1,9 +1,11 @@
 ---
 id: PLMCP-120
 title: Close the open test criteria of PLMCP-89 and 90.1
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-11-25T16:27:17Z'
+updated_date: '2026-12-08T07:56:21Z'
 labels:
   - testing
 dependencies: []
