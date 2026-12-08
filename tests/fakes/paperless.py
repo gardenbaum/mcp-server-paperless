@@ -1454,9 +1454,56 @@ class FakePaperless:
         changes = self._changes(document, patch)
         if "custom_fields" in changes:
             self._mirror_links(document, cast("dict[int, JsonValue]", changes["custom_fields"]))
+        before = dict(document.__dict__)
         document.__dict__.update(changes)
         document.modified = datetime.now(UTC)
+        self._log_update(document, before, changes)
         return _record(document, self.user, report_change=False)  # an update's answer omits it
+
+    def _log_update(
+        self, document: FakeDocument, before: dict[str, object], changes: dict[str, object]
+    ) -> None:
+        """The audit log entry of a change of single values, as old and new text.
+
+        Lists (tags, custom fields) are logged otherwise by Paperless and are not modelled.
+        """
+        changed: dict[str, JsonValue] = {
+            name: [str(before[name]), str(value)]
+            for name, value in changes.items()
+            if not isinstance(value, (list, tuple, dict, set)) and before.get(name) != value
+        }
+        if changed:
+            self._log(document, changed)
+
+    def _root_text(self, document: FakeDocument, content: str) -> str:
+        """The new text of the root as its serializer stores it; its change goes in the log.
+
+        Only the root's own row is the document's: a change of a version is logged on that version.
+        """
+        if "\x00" in content:
+            reject("content", "Null characters are not allowed.")
+        surrogates = [c for c in content if "\ud800" <= c <= "\udfff"]
+        if surrogates:
+            points = ", ".join(f"U+{ord(c):X}" for c in surrogates)
+            reject("content", f"Surrogate characters are not allowed: {points}.")
+        content = content.strip()
+        kept = document.version_files.get(document.id)
+        old = document.content if kept is None else kept.content
+        if content != old:
+            self._log(document, {"content": [old, content]})
+        return content
+
+    def _log(self, document: FakeDocument, changes: dict[str, JsonValue]) -> None:
+        """Add an update by the user to the audit log of `document`, newest first."""
+        known = [e.id for d in (*self.state.documents, *self.state.trash) for e in d.history]
+        entry = HistoryEntry(
+            id=max(known, default=0) + 1,
+            timestamp=datetime.now(UTC),
+            action="update",
+            actor=self.user.username,
+            changes=changes,
+        )
+        document.history.insert(0, entry)
 
     @write
     async def set_document_text(self, document_id: int, version_id: int, content: str) -> str:
@@ -1477,13 +1524,7 @@ class FakePaperless:
         if version_id not in listed and not stubs:
             raise unseen_version(document_id, version_id)
         if version_id == document_id:
-            if "\x00" in content:
-                reject("content", "Null characters are not allowed.")
-            surrogates = [c for c in content if "\ud800" <= c <= "\udfff"]
-            if surrogates:
-                points = ", ".join(f"U+{ord(c):X}" for c in surrogates)
-                reject("content", f"Surrogate characters are not allowed: {points}.")
-            content = content.strip()
+            content = self._root_text(document, content)
         for stub in stubs:
             stub.content = content
         if version_id in document.version_files:

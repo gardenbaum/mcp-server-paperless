@@ -13,12 +13,25 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from confirmation import Handler
+    from fastmcp import FastMCP
     from fastmcp.client.client import CallToolResult
 
     from contract.conftest import Ports
+    from mcp_server_paperless.settings import ServerSettings
 
 type Json = dict[str, object]
 type Mode = Literal["auto", "legacy"]
+
+
+def assemble(ports: Ports, settings: ServerSettings, *, stdio: bool = False) -> FastMCP:
+    """The server with ``settings`` on the ports of one user of a contract backend."""
+    same = {field.name: getattr(ports, field.name) for field in fields(ServerPorts)}
+    return create_server(
+        paperless_settings(),
+        settings,
+        stdio=stdio,
+        ports=lambda _client: ServerPorts(**same),  # pyright: ignore[reportAny] -- by name
+    )
 
 
 async def call(
@@ -32,12 +45,7 @@ async def call(
     **arguments: object,
 ) -> CallToolResult:
     """Call a tool as the user of ``ports``; ``handler`` answers its dialogs."""
-    same = {field.name: getattr(ports, field.name) for field in fields(ServerPorts)}
-    server = create_server(
-        paperless_settings(),
-        server_settings(10.0, toolsets=["all"]),
-        ports=lambda _client: ServerPorts(**same),  # pyright: ignore[reportAny] -- by name
-    )
+    server = assemble(ports, server_settings(10.0, toolsets=["all"]))
     async with Client(server, mode=mode, elicitation_handler=handler) as client:
         return await client.call_tool(tool, {**(given or {}), **arguments}, raise_on_error=False)
 
