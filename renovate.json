@@ -9,6 +9,8 @@
   ],
   "enabledManagers": ["pep621", "github-actions", "dockerfile", "docker-compose", "pre-commit", "custom.regex"],
   "schedule": ["before 6am on Monday"],
+  "dependencyDashboardApproval": true,
+  "prHourlyLimit": 2,
   "prConcurrentLimit": 3,
   "labels": ["dependencies"],
   "commitMessagePrefix": "chore(deps):",
@@ -40,6 +42,17 @@
   ],
   "packageRules": [
     {
+      "description": "Carried over from the former central configuration: one PR for all GitHub Actions updates",
+      "matchManagers": ["github-actions"],
+      "groupName": "github-actions"
+    },
+    {
+      "description": "Carried over from the former central configuration: minor and patch updates merge on their own once CI is green",
+      "matchUpdateTypes": ["minor", "patch"],
+      "automerge": true,
+      "platformAutomerge": true
+    },
+    {
       "description": "ruff as dev dependency and as pre-commit hook must format identically",
       "matchPackageNames": ["ruff", "astral-sh/ruff-pre-commit"],
       "groupName": "ruff"
@@ -55,7 +68,7 @@
       "groupName": "gitleaks"
     },
     {
-      "description": "A release of this package reaches plugin users only after a review; the bot's own configuration automerges. Keep this rule last",
+      "description": "A release of this package reaches plugin users only after a review; the minor/patch rule above automerges. Keep this rule last",
       "matchPackageNames": ["mcp-server-paperless"],
       "automerge": false,
       "allowedVersions": "/^\\d+\\.\\d+\\.\\d+$/"
