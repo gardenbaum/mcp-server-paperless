@@ -1,11 +1,11 @@
 ---
 id: PLMCP-76
 title: Deliver files of any practical size, also to a directory
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-23T12:14:47Z'
-updated_date: '2026-11-24T07:06:12Z'
+updated_date: '2026-12-09T21:23:27Z'
 labels: []
 dependencies: []
 priority: high
@@ -24,7 +24,7 @@ download_document attaches files up to 512 KiB by default; larger ones are only 
 - [x] #1 Over stdio, original, archive, versions and bulk ZIPs can be saved into explicitly allowed directories (off by default), with the path rules of PAPERLESS_MCP_UPLOAD_DIRS, without overwriting unless confirmed
 - [x] #2 Files above the attach limit can be read in parts over both transports
 - [x] #3 A new decision supersedes decision-7's rule 'downloads are never written to the host' for stdio with a configured directory allowlist only; HTTP never offers a path or writes to the host; it also says whether such a tool is read-only (PAPERLESS_MCP_READ_ONLY) and how it fits decision-11 (MEDIA_TOOLS)
-- [ ] #4 A second decision keeps or changes the default attach limits, from measured client limits
+- [x] #4 A second decision keeps or changes the default attach limits, from measured client limits
 - [x] #5 If a tool joins the default profile, a decision weighs it against decision-34: 19 of 20 tools are used, so one slot is free
 - [x] #6 Security tests cover symlinks, traversal, hard links, dot files, races and full disks; docs, the plugin settings and the 'never written to disk' tool texts match
 - [x] #7 Contract tests on the fake and Paperless 3.5.1, tool tests and E2E cover every file kind, parts, overwrite with and without confirm and both transports
@@ -33,9 +33,9 @@ download_document attaches files up to 512 KiB by default; larger ones are only 
 ## Definition of Done
 <!-- DOD:BEGIN -->
 - [x] #1 Tests written first (red, then green) at every test level the change touches
-- [ ] #2 just check passes locally and all required CI checks are green on the PR
+- [x] #2 just check passes locally and all required CI checks are green on the PR
 - [x] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
-- [ ] #4 Merged to main through the task's own pull request
+- [x] #4 Merged to main through the task's own pull request
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -73,4 +73,12 @@ Follow-up to the review: reading by path is no stricter than needed. A dot name 
 Correction of the follow-up note: 'read as before' is about reading. A file whose own name holds a format character is read by path, but uploaded only with a filename of its own, as before this task (clean_filename refuses such upload names); a directory with one needs nothing. Delta review of 6c732f7: N1 (a retry, another process and the directory sync come before the report of a temporary name that stays), N3 (leading dots and spaces of a proposed name are removed together), N4 (configuration.md names a call that is cancelled or fails while the file gets its name).
 
 Merged as 7fde945 (#112) and 5ee3ecf (#115); hosted full E2E 45289948019 and main's green. Open: criterion 4 (real clients, decision-46 proposed).
+
+Owner, 2026-12-09: 'Setze du das alles selbst um bitte'. AC 4: measured in Claude Code 2.1.340 on the owner's Mac (server 0.5.1, throwaway Paperless 3.5.1, limit 32 MiB): 100 KiB to 8 MiB arrive whole over stdio and HTTP, each saved by the client to a file with equal SHA-256; 16 MiB fails (HTTP: 'larger than 16MB, so it was not read'; stdio: 'Connection closed'). At the default limit two parts were read and joined correctly; saving gave an identical file, a replacement asked in a dialog first, a directory outside the allowlist was refused; Claude Code asks for approval before a download in its manual mode. Cursor and Claude Desktop not measured (Cursor not installed). decision-46 is accepted with these figures; docs/configuration.md names them. DoD 2 and 4: merged as #112 and #115 with CI green.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Over stdio, files are saved into allowed directories (off by default, decision-45); files above the attach limit are read in parts over both transports; the attach limits stay at 512 KiB by default and 32 MiB at most (decision-46, accepted from measurements in Claude Code: whole up to 8 MiB, fails at 16 MiB).
+<!-- SECTION:FINAL_SUMMARY:END -->

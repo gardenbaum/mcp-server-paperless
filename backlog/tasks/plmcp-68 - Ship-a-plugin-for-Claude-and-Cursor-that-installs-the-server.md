@@ -1,11 +1,11 @@
 ---
 id: PLMCP-68
 title: Ship a plugin for Claude and Cursor that installs the server
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-23T11:37:49Z'
-updated_date: '2026-11-23T12:01:41Z'
+updated_date: '2026-12-09T21:28:36Z'
 labels: []
 dependencies: []
 priority: medium
@@ -23,7 +23,7 @@ The Claude directory takes local MCP servers only inside a plugin, and the Curso
 <!-- AC:BEGIN -->
 - [x] #1 A plugin in the repository installs the released server in Claude Code and asks for the Paperless URL and token without writing the token into a committed file
 - [x] #2 The plugin passes claude plugin validate and the directory's documented pre-submission checks that can be run locally
-- [ ] #3 The plugin loads in Cursor's documented plugin format
+- [x] #3 The plugin loads in Cursor's documented plugin format
 - [x] #4 Tests keep the plugin manifests consistent with the package name and the documented settings
 - [x] #5 The README and docs tell users how to install it
 <!-- AC:END -->
@@ -31,9 +31,9 @@ The Claude directory takes local MCP servers only inside a plugin, and the Curso
 ## Definition of Done
 <!-- DOD:BEGIN -->
 - [x] #1 Tests written first (red, then green) at every test level the change touches
-- [ ] #2 just check passes locally and all required CI checks are green on the PR
+- [x] #2 just check passes locally and all required CI checks are green on the PR
 - [x] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
-- [ ] #4 Merged to main through the task's own pull request
+- [x] #4 Merged to main through the task's own pull request
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -58,10 +58,12 @@ Owner's icon added: plugin/assets/icon.png (1024 px, Claude icon and Cursor logo
 Known limits from the review: a manifest option added in a feature PR appears before the pinned release understands it (M2); a manifest-only fix reaches installed users only with a new plugin version, which equals the package version (M3); the README install commands work only once the plugin is on main and are re-run once after the merge (M8). assets/icon.svg differs from the owner's file in one word of its title (English). Owner decisions 2026-11-23: icon supplied, Renovate rule is PLMCP-73, skills are PLMCP-72, Cursor stays URL and token only until tested by the owner.
 
 Re-review: 0 Critical, 0 Important; the Cursor sentence is corrected. Stays In Progress until the owner has loaded the plugin in Cursor (AC 3).
+
+Owner, 2026-12-09: 'cursor ist egal. ungetestet passt.' and on a decision card 'Nur Doku-Prüfung reicht'. AC 3 counts as met by the check against Cursor's documented plugin format (plugin/.cursor-plugin/plugin.json and the root marketplace file, tested in tests/quality/test_plugin.py); the plugin was never loaded in Cursor. DoD 2 and 4: merged to main through its pull request with CI green; the manifests pin 0.5.1 since #203.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-plugin/ installs the released server in Claude Code from the repository's marketplace and asks for seven options (URL and token required, token sensitive). It follows Cursor's documented plugin format; AC 3 stays unchecked because Cursor itself was not available and the owner tests it. Tests tie the manifests to the package name, settings, docs and icon. DoD 2: one known macOS-only local failure, CI green.
+plugin/ installs the released server in Claude Code from the repository's marketplace (URL and token required, token sensitive) and follows Cursor's documented plugin format. Tests tie the manifests to the package name, settings, docs, icon and pin. Cursor itself was not tried; the owner accepted that on 2026-12-09.
 <!-- SECTION:FINAL_SUMMARY:END -->

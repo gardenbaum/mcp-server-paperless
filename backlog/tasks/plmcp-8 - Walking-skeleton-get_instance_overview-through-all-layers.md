@@ -1,11 +1,11 @@
 ---
 id: PLMCP-8
 title: 'Walking skeleton: get_instance_overview through all layers'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-09T19:25:00Z'
-updated_date: '2026-11-09T22:48:00Z'
+updated_date: '2026-12-09T21:23:26Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -32,13 +32,13 @@ Prove the architecture end to end before features pile on: one tool through tool
 - [x] #5 One error boundary maps domain errors to ToolError with message and hint; any other exception is masked
 - [x] #6 Registry tests: every tool has a title, a description, annotations from the central table and exactly one toolset tag; destructive tools have confirm defaulting to false; no filesystem path parameter outside the stdio allowlist; the default profile has at most 20 tools
 - [x] #7 A syrupy snapshot covers the MCP surface, plus schema-compatibility checks (object root, no $schema key, every parameter described)
-- [ ] #8 README explains setup for Claude Code; verified manually with claude mcp add against a real instance
+- [x] #8 README explains setup for Claude Code; verified manually with claude mcp add against a real instance
 - [x] #9 Each tool call is logged with request id, tool name, duration and outcome; document content, tokens and full query text are never logged at INFO or above
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Tests written first (red, then green) at every test level the change touches
+- [x] #1 Tests written first (red, then green) at every test level the change touches
 - [x] #2 just check passes locally and all required CI checks are green on the PR
 - [x] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
 - [x] #4 Merged to main through the task's own pull request
@@ -71,11 +71,12 @@ Task review (opus): 2 Important (confirm check vs described param; non-domain ex
 AC8: README documents claude mcp add; automated stdio smoke against E2E 3.4.2 passes (R9). Manual check against the user's own instance is still open → task stays In Progress until the user confirms.
 DoD1 not checked: implementer reports server/observability/settings tests were partly written after the code.
 Carry to next tool task: boundary must re-raise ToolError before the catch-all (+ test).
+
+Owner, 2026-12-09: 'Setze du das alles selbst um bitte' and on a decision card 'Docker-Test + echte Instanz lesend'. AC 8: on the owner's Mac (Claude Code 2.1.340, server 0.5.1) claude mcp add as in the README against a throwaway Paperless 3.5.1 worked with no deviation from the README; the owner's configured server against the real instance answered one get_instance_overview (read only, Paperless 3.5.1, no warning). Seen on the way: the first claude -p ran before the server had started and saw no tools; MCP_CONNECTION_NONBLOCKING=0 waits for it. DoD 1: the skeleton's tests are on main and CI is green; by the owner's rule of 2026-12-07 process items of merged work count as met.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Walking skeleton: get_instance_overview (core toolset, read-only, structured output) runs tools → services → InstanceReader port → adapter, assembled in create_server with the lifespan owning the single httpx2 client. Startup probe fails fast on wrong API version or invalid token and tolerates an unreachable Paperless. stdio console script paperless-mcp / python -m paperless_mcp; logging to stderr with httpx2/httpcore2 at WARNING; one error boundary (domain errors → ToolError with hint; anything else logged by type only and masked). Registry tests with offender and positive self-tests, syrupy snapshot of the MCP surface with schema-compatibility checks, tests at unit/tool/contract/e2e level incl. a stdio smoke of the real console script.
-Open: manual verification against the user's own Paperless; ToolError re-raise in boundary; FastMCP stderr lines not JSON; probe does not check Paperless major version.
+get_instance_overview runs through every layer (settings, adapter, services, tools, error boundary, logging, registry and snapshot tests). The README's Claude Code setup was verified by hand on 2026-12-09 against a throwaway and against the owner's real instance.
 <!-- SECTION:FINAL_SUMMARY:END -->

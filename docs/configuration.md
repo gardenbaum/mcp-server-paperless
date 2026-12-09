@@ -135,9 +135,12 @@ and is told to ask you. A pick confirms nothing: what needs a confirmation asks 
 Reading tools and previews (`dry_run`) do not ask; they list the matches. The same holds for the
 options of a select field that have one label.
 
-Which clients were seen to show the dialog: none yet. According to their documentation
-[Claude Code](https://code.claude.com/docs/en/mcp) and
-[VS Code](https://code.visualstudio.com/api/extension-guides/ai/mcp) show such dialogs.
+Which clients were seen to show the dialog (2026-12-09, server 0.5.1): Claude Code 2.1.340 over
+stdio and HTTP, and Codex CLI 0.175.0 over stdio. In both, declining or closing the dialog changed
+nothing and the assistant did not call the tool again on its own; a run of Claude Code without a
+person (`claude -p`) changed nothing either. According to its documentation
+[VS Code](https://code.visualstudio.com/api/extension-guides/ai/mcp) shows such dialogs too; it was
+not tried.
 
 ### Only dialogs confirm
 
@@ -629,7 +632,10 @@ model names the file instead of encoding it.
 `bulk_download` (toolset `admin`) attaches a ZIP archive of the newest versions. Attached files
 travel base64-encoded (a third larger) in one MCP message and cost the client context tokens; the
 FastMCP client reads at most 1 MiB per HTTP event by default, so raise the limit only if your
-clients allow it.
+clients allow it. Measured in Claude Code 2.1.340 (decision-46): files up to 8 MiB arrive whole over
+stdio and HTTP (it saves each to a file of its own); at 16 MiB it refuses the answer over HTTP
+("larger than 16MB, so it was not read") and closes the connection over stdio, although the server
+allows up to 32 MiB.
 
 **Downloads in parts.** A larger file, up to 2 GiB, is read in parts over stdio and over HTTP: with
 `offset=0` the tool answers the first part and a report, whose `next` names the arguments of the
