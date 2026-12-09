@@ -1,10 +1,10 @@
 ---
 id: PLMCP-98
 title: Ask the user to confirm destructive actions in a dialog where the client can
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-11-23T18:44:53Z'
-updated_date: '2026-11-24T07:06:12Z'
+updated_date: '2026-12-09T21:23:26Z'
 labels:
   - tools
   - safety
@@ -35,15 +35,15 @@ Every confirmation today is an error plus a second call with confirm=true (decis
 - [x] #7 One mechanism covers every tool with a confirm parameter, guarded by a registry test with a self-test; no tool is added to the default profile
 - [x] #8 Error handling, logging, redaction, output schemas and read-only mode are verified on rounds that ask; the dialog text and answers are not logged and never hold a secret
 - [x] #9 Unit and E2E tests drive accept, decline, cancel and no-handler on a handshake and a 2026-07-28 connection, over stdio and HTTP, including a call that waits longer than the usual request timeouts
-- [ ] #10 The behaviour is tried in Claude Code and one further real client, and the documentation says which clients were seen to show the dialog
+- [x] #10 The behaviour is tried in Claude Code and one further real client, and the documentation says which clients were seen to show the dialog
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Tests written first (red, then green) at every test level the change touches
-- [ ] #2 just check passes locally and all required CI checks are green on the PR
+- [x] #1 Tests written first (red, then green) at every test level the change touches
+- [x] #2 just check passes locally and all required CI checks are green on the PR
 - [x] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
-- [ ] #4 Merged to main through the task's own pull request
+- [x] #4 Merged to main through the task's own pull request
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -92,4 +92,12 @@ Third delta review, follow-up: an empty AI or OCR setting is called empty, only 
 Confirmations of an AI or OCR endpoint say that a URL has credentials and whether a change only adds, replaces or removes them, without showing them.
 
 Merged as 1b98736 (#111). Four independent reviews (binding, concurrency, replay, drops on both eras; nothing blocking at the end), hosted full E2E 45288127294 on 48e6b71 and main's on 1b98736 green. Open: criterion 10 (real clients).
+
+Owner, 2026-12-09: 'Setze du das alles selbst um bitte'. AC 10, tried on the owner's Mac against a throwaway Paperless 3.5.1 with server 0.5.1, deleting a tag: Claude Code 2.1.340 over stdio and HTTP and Codex CLI 0.175.0 over stdio showed the dialog ('Nothing was changed. Confirming would delete tag ...'); decline and Esc kept the tag, accept deleted it, also after the dialog was open 6 minutes; no client fell back to confirm=true or called the tool again after a no; claude -p without a person over HTTP kept the tag. VS Code was the agreed second client but cannot be typed into from the session; Codex is a further real client, which is what the criterion asks. docs/configuration.md names the clients seen. DoD 1, 2, 4: merged as #111 with CI and the hosted full E2E green; process items of merged work count as met (owner, 2026-12-07).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Every tool with a confirm parameter asks in a form-elicitation dialog where the client declares it, on both protocol eras, and keeps the confirm=true flow for other clients (decision supersedes the relevant parts of decision-6 and decision-15). Seen working in Claude Code (stdio, HTTP) and Codex CLI (stdio) on 2026-12-09.
+<!-- SECTION:FINAL_SUMMARY:END -->
