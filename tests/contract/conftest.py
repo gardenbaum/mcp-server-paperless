@@ -65,6 +65,8 @@ from mcp_server_paperless.domain.ports import (  # noqa: TC001 -- Ports' annotat
     InstanceReader,
     MailReader,
     MailWriter,
+    OcrReader,
+    OcrWriter,
     PdfWriter,
     PermissionReader,
     PermissionWriter,
@@ -97,6 +99,7 @@ from mcp_server_paperless.paperless.documents import (
 )
 from mcp_server_paperless.paperless.instance import PaperlessInstanceReader
 from mcp_server_paperless.paperless.mail import PaperlessMailReader, PaperlessMailWriter
+from mcp_server_paperless.paperless.ocr import PaperlessOcrReader, PaperlessOcrWriter
 from mcp_server_paperless.paperless.pdf import PaperlessPdfWriter
 from mcp_server_paperless.paperless.permissions import (
     PaperlessPermissionReader,
@@ -141,6 +144,8 @@ SCRATCH_VIEW = "contract-view-"
 # The same for workflows. A live workflow acts on documents other tests consume, so the tests make
 # them disabled or with a trigger nothing matches.
 SCRATCH_WORKFLOW = "contract-workflow-"
+# The same for OCR templates.
+SCRATCH_TEMPLATE = "contract-ocr-"
 SCRATCH_PATHS = (
     "/api/tags/",
     "/api/correspondents/",
@@ -183,6 +188,8 @@ class Ports:
     reports: SystemReportReader
     task_lists: TaskListReader
     task_list_writes: TaskListWriter
+    ocr: OcrReader
+    ocr_writes: OcrWriter
 
 
 def fake_ports(state: FakeState, user: str) -> Ports:
@@ -219,6 +226,8 @@ def fake_ports(state: FakeState, user: str) -> Ports:
         reports=fake,
         task_lists=fake,
         task_list_writes=writer,
+        ocr=fake,
+        ocr_writes=writer,
     )
 
 
@@ -254,6 +263,8 @@ def live_ports(client: PaperlessClient) -> Ports:
         reports=PaperlessInstanceReader(client),
         task_lists=PaperlessTaskListReader(client),
         task_list_writes=PaperlessTaskListWriter(client),
+        ocr=PaperlessOcrReader(client),
+        ocr_writes=PaperlessOcrWriter(client),
     )
 
 
@@ -852,20 +863,22 @@ def drop_orphaned_workflow_parts(stack: Stack) -> None:
                 _ = stack.admin.delete(f"/api/workflow_{part}/{row['id']}/")
 
 
+def drop_named(stack: Stack, path: str, prefix: str) -> None:
+    """Delete the objects at ``path`` (one page of 100) whose name starts with ``prefix``."""
+    for row in results(stack.admin.get(path, params={"page_size": 100})):
+        if str(row["name"]).startswith(prefix):
+            _ = stack.admin.delete(f"{path}{row['id']}/")
+
+
 def cleanup(stack: Stack, documents: list[int], users: list[int]) -> None:
     """Delete what a live test made: documents, users and scratch objects (SCRATCH_*)."""
     delete_and_empty_trash(stack, documents)
     for user in users:
         _ = stack.admin.delete(f"/api/users/{user}/")
-    views = stack.admin.get("/api/saved_views/", params={"page_size": 100})
-    for row in results(views):
-        if str(row["name"]).startswith(SCRATCH_VIEW):
-            _ = stack.admin.delete(f"/api/saved_views/{row['id']}/")
-    workflows = stack.admin.get("/api/workflows/", params={"page_size": 100})
-    for row in results(workflows):
-        if str(row["name"]).startswith(SCRATCH_WORKFLOW):
-            _ = stack.admin.delete(f"/api/workflows/{row['id']}/")
+    drop_named(stack, "/api/saved_views/", SCRATCH_VIEW)
+    drop_named(stack, "/api/workflows/", SCRATCH_WORKFLOW)
     drop_orphaned_workflow_parts(stack)
+    drop_named(stack, "/api/ocr_templates/", SCRATCH_TEMPLATE)
     for path in SCRATCH_PATHS:
         for prefix in (SCRATCH_TAG, SCRATCH_ITEM):
             found = stack.admin.get(path, params={"name__istartswith": prefix})

@@ -8,6 +8,7 @@ import base64
 from typing import TYPE_CHECKING, Final
 
 from fakes.mail import FakeMailAccount, FakeMailRule, FakeProcessedMail
+from fakes.ocr import FakeOcrTemplate
 from fakes.paperless import FakeDocument, FakeFile, FakePaperless, FakeState, FakeTask, seeded
 from fakes.sharing import FakeShareBundle, FakeShareLink
 from fastmcp.client.elicitation import ElicitResult
@@ -95,6 +96,9 @@ def world() -> FakeState:
         ),
     ]
     state.workflow_object_id[0] = 4
+    state.ocr.templates = [
+        FakeOcrTemplate(id=1, name="Invoices", owner=2, source_width=1000, source_height=1400)
+    ]
     return state
 
 
@@ -139,6 +143,8 @@ CALLS: Final[dict[str, Json]] = {
         "action": "merge_as_versions",
     },
     "delete_saved_view": {"view": "e2e-view"},
+    "delete_ocr_template": {"template": "Invoices"},
+    "run_zone_ocr": {"document_ids": [10, 11], "template": "Invoices"},
     "empty_trash": {"all": True},
     "rotate_documents": {"document_ids": [1], "degrees": 90, "use_original_files": True},
     "merge_documents": {"document_ids": [10, 11], "delete_originals": True},

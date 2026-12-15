@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final, cast
 
 from confirmation import YES, world
+from fakes.ocr import FakeOcrTemplate
 from fakes.paperless import (
     FakeCustomField,
     FakeDocument,
@@ -76,6 +77,9 @@ def doubled(*, equal: bool = False) -> FakeState:
                 ),
                 actions=(WorkflowAction(id=number, type=1, settings={"assign_tags": [4]}),),
             )
+        )
+        state.ocr.templates.append(
+            FakeOcrTemplate(id=number, name=name, owner=2, source_width=1000, source_height=1400)
         )
         state.trash.append(
             FakeDocument(id=100 + number, title=f"old of {name}", document_type=number)
@@ -412,6 +416,18 @@ def _pages() -> Iterator[tuple[str, str, Json]]:
         yield tool, ".filter.document_type", {"filter": {"document_type": TWIN}}
 
 
+def _ocr() -> Iterator[tuple[str, str, Json]]:
+    zones: Json = {
+        "zones": [{"name": "Z", "custom_field": TWIN, "x": 0, "y": 0, "width": 9, "height": 9}]
+    }
+    size: Json = {"source_width": 1000, "source_height": 1400}
+    yield "create_ocr_template", ".zones.custom_field", {"name": "New", **size, **zones}
+    yield "update_ocr_template", ".zones.custom_field", {"template": FIRST, **zones}
+    yield "update_ocr_template", ".template", {"template": TWIN, "enabled": False}
+    yield "delete_ocr_template", ".template", {"template": TWIN}
+    yield "run_zone_ocr", ".template", {"document_ids": [10], "template": TWIN}
+
+
 CASES: Final[tuple[tuple[str, str, Json], ...]] = (
     *_documents(),
     *_bulk(),
@@ -420,6 +436,7 @@ CASES: Final[tuple[tuple[str, str, Json], ...]] = (
     *_names(),
     *_workflows(),
     *_pages(),
+    *_ocr(),
 )
 
 
@@ -452,6 +469,7 @@ READS: Final[tuple[tuple[str, str, Json], ...]] = (
     ("get_group", ".group", {"group": TWIN}),
     ("get_user", ".user", {"user": TWIN}),
     ("get_saved_view", ".view", {"view": TWIN}),
+    ("get_ocr_template", ".template", {"template": TWIN}),
     ("run_saved_view", ".view", {"view": TWIN}),
     ("get_task_overview", ".owner", {"owner": TWIN}),
     ("list_tasks", ".owner", {"owner": TWIN}),

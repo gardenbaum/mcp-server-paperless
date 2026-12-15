@@ -22,6 +22,7 @@ import pytest
 from e2e.helpers import pdf
 from fakes.admin import BOOLEANS, CHOICES, MINIMUMS
 from fakes.mail import FakeMailAccount, FakeMailRule, FakeProcessedMail
+from fakes.ocr import FakeOcrTemplate
 from fakes.paperless import FakeDocument, FakePaperless, FakeSavedView, FakeState, FakeTask, seeded
 from fastmcp import Client
 from harness import serve
@@ -1703,3 +1704,96 @@ async def test_the_remaining_tools_have_a_scenario_with_all_their_arguments() ->
 
 def with_logs(state: FakeState) -> None:
     state.logs["mail"] = ["one", "two", "three"]
+
+
+TRANSFORMS = (
+    "none",
+    "strip",
+    "uppercase",
+    "lowercase",
+    "numeric",
+    "strip_punctuation",
+    "date",
+    "qr_code",
+)
+
+
+def with_template(state: FakeState) -> None:
+    state.ocr.templates.append(
+        FakeOcrTemplate(id=1, name="Invoices", owner=None, source_width=1000, source_height=1400)
+    )
+
+
+async def test_ocr_templates_take_every_target_transform_and_rule() -> None:
+    def zone(target: str, transform: str) -> Json:
+        made: Json = {
+            "name": f"{target}-{transform}",
+            "target": target,
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 20,
+            "page": -1,
+            "ocr_language": "deu+eng",
+            "transform": transform,
+            "validation_regex": ".*",
+            "source_width": 500,
+            "source_height": 700,
+        }
+        if transform == "date":
+            made["date_format"] = "%d.%m.%Y"
+        if target == "custom_field":
+            made["custom_field"] = "e2e-string"
+        return made
+
+    zones = [
+        zone(target, transform)
+        for target, transform in zip(
+            ("custom_field", "title", "asn", "created") * 2,
+            TRANSFORMS,
+            strict=True,
+        )
+    ]
+    settings: Json = {
+        "source_width": 1000,
+        "source_height": 1400,
+        "zones": zones,
+        "match": "invoice",
+        "is_insensitive": False,
+        "sample_document": 1,
+        "enabled": False,
+        "combine_formats": {"title": "{title-strip}"},
+    }
+    varied = ("matching_algorithm", "enabled", "is_insensitive")
+    await sweep("create_ocr_template", {"name": "New", **settings}, varied)
+    await sweep(
+        "update_ocr_template",
+        {"template": 1, "name": "Other", **settings},
+        varied,
+        prepare=with_template,
+    )
+    await sweep("list_ocr_templates", {}, (), prepare=with_template)
+    await sweep("get_ocr_template", {"template": 1}, (), prepare=with_template)
+    tested: list[tuple[Json, Prepare | None]] = [
+        (
+            {
+                "document_id": 1,
+                "zone": {
+                    key: value
+                    for key, value in zone("title", transform).items()
+                    if key not in {"name", "target", "custom_field"}
+                },
+                "source_width": 1000,
+                "source_height": 1400,
+            },
+            None,
+        )
+        for transform in TRANSFORMS
+    ]
+    await sweep_cases("test_ocr_zone", tested)
+    for documents in ([1], [1, 2]):
+        await sweep(
+            "run_zone_ocr", {"document_ids": documents, "template": 1}, (), prepare=with_template
+        )
+    await sweep("delete_ocr_template", {"template": 1}, (), prepare=with_template)
+    assert not FAILED, "\n".join(FAILED)

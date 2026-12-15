@@ -109,6 +109,8 @@ READ_MAIL = {
 }
 WORKFLOWS = {name for name, toolset in TOOL_TOOLSETS.items() if toolset == "workflows"}
 READ_WORKFLOWS = {"list_workflows", "get_workflow", "explain_workflow"}
+OCR = {name for name, toolset in TOOL_TOOLSETS.items() if toolset == "ocr"}
+READ_OCR = {"list_ocr_templates", "get_ocr_template", "test_ocr_zone"}
 
 
 async def names(server: FastMCP) -> set[str]:
@@ -150,6 +152,7 @@ async def test_all_offers_every_toolset_the_server_may_offer() -> None:
         | MAIL
         | RAW
         | WORKFLOWS
+        | OCR
         | ADMIN
         | TASKS
     )
@@ -201,6 +204,7 @@ async def test_read_only_mode_offers_only_tools_with_the_read_only_hint() -> Non
         | READ_BULK
         | RAW
         | READ_WORKFLOWS
+        | READ_OCR
         | READ_ADMIN
         | READ_TASKS
         | {"ask_something", "scratch_preview"}
@@ -339,6 +343,7 @@ READS = {
     "mail": READ_MAIL,
     "raw": RAW,
     "workflows": READ_WORKFLOWS,
+    "ocr": READ_OCR,
     "admin": READ_ADMIN,
     "tasks": READ_TASKS,
 }

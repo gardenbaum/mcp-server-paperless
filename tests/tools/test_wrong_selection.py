@@ -35,9 +35,9 @@ type Era = Literal["handshake", "sessionless"]
 ERAS: Final[tuple[Era, ...]] = ("handshake", "sessionless")
 PREFIX: Final = "mcp-server-paperless: "
 KNOWN: Final = (
-    " Known toolsets: admin, ai, bulk, core, mail, pdf, permissions, raw, sharing, tasks, trash,"
-    " versions, views, workflows, or all; name:read offers only the tools of a toolset that change"
-    " nothing."
+    " Known toolsets: admin, ai, bulk, core, mail, ocr, pdf, permissions, raw, sharing, tasks,"
+    " trash, versions, views, workflows, or all; name:read offers only the tools of a toolset that"
+    " change nothing."
 )
 # PAPERLESS_MCP_TOOLSETS, other settings, and the whole line the process ends with.
 CASES: Final[dict[str, tuple[str, Mapping[str, str], str]]] = {

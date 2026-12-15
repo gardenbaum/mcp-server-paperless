@@ -34,7 +34,7 @@ from typing import TYPE_CHECKING, Concatenate, Literal, cast
 
 from pydantic import JsonValue
 
-from fakes import lookups, mail, raw, sharing, workflow_runs, workflows
+from fakes import lookups, mail, ocr, raw, sharing, workflow_runs, workflows
 from fakes.accounts import (
     ADMIN,
     BLIND,
@@ -134,6 +134,13 @@ from mcp_server_paperless.domain.instance import (
     TimedStatus,
     UpdateCheck,
 )
+from mcp_server_paperless.domain.ocr import (
+    OcrTemplate,
+    OcrZone,
+    TemplateValues,
+    ZoneOcrStart,
+    ZoneTest,
+)
 from mcp_server_paperless.domain.pdf import CopiedFiles, FoundCopies, RotationSearch, StartedTasks
 from mcp_server_paperless.domain.permissions import (
     GroupPage,
@@ -197,6 +204,7 @@ from mcp_server_paperless.paperless.documents import (
     unseen_version,
 )
 from mcp_server_paperless.paperless.errors import ai_disabled
+from mcp_server_paperless.paperless.ocr import missing_document as ocr_missing
 from mcp_server_paperless.paperless.pdf import (
     AT_ONCE,
     NO_HISTORY,
@@ -675,6 +683,8 @@ class FakeState:
     # PAPERLESS_CONSUMER_DELETE_DUPLICATES: a file any document or version has fails its task.
     delete_duplicates: bool = False
     saved_views: list[FakeSavedView] = field(default_factory=list[FakeSavedView])
+    # OCR templates, the text the fake's zones read, and the zone OCR runs (fakes/ocr.py).
+    ocr: ocr.OcrData = field(default_factory=ocr.OcrData)
     # What the web UI stored, per user id (without what Paperless computes for each answer).
     ui_settings: dict[int, dict[str, JsonValue]] = field(
         default_factory=dict[int, dict[str, JsonValue]]
@@ -3893,6 +3903,73 @@ class FakePaperless:
     async def delete_mail_rule(self, rule_id: int) -> None:
         """`MailWriter.delete_mail_rule`."""
         mail.delete_rule(self._mail(), self._mail_viewer(), rule_id)
+
+    # --- OcrReader and OcrWriter (the logic is in fakes/ocr.py)
+
+    async def list_ocr_templates(self) -> tuple[OcrTemplate, ...]:
+        """`OcrReader.list_ocr_templates` (OcrTemplateViewSet list): visible ones, by name."""
+        return ocr.listed(self.state.ocr, self.user)
+
+    async def get_ocr_template(self, template_id: int) -> OcrTemplate:
+        """`OcrReader.get_ocr_template` (OcrTemplateViewSet retrieve)."""
+        ocr.allowed(self.user, "view")
+        return ocr.shown(ocr.visible(self.state.ocr, self.user, template_id), self.user)
+
+    async def test_ocr_zone(self, document_id: int, zone: OcrZone) -> ZoneTest:
+        """`OcrReader.test_ocr_zone` (test_zone): reads ``OcrData.zone_text``, else nothing.
+
+        Raises:
+            NotFound: The document has no file (3.6.1 answers 404 with an error body).
+        """
+        found = [d for d in self.state.documents if d.id == document_id and d.visible_to(self.user)]
+        document = found[0] if found else None
+        tested = ocr.tested_zone(self.state.ocr, self.user, document, zone)
+        if document is not None and (document.id, "original") in self.state.missing:
+            raise ocr_missing(document_id)
+        return tested
+
+    @write
+    async def create_ocr_template(self, values: TemplateValues) -> OcrTemplate:
+        """`OcrWriter.create_ocr_template` (OcrTemplateViewSet create): owned by the creator."""
+        return ocr.create(self.state.ocr, self.user, values, self._fields_by_id())
+
+    @write
+    async def update_ocr_template(self, template_id: int, values: TemplateValues) -> OcrTemplate:
+        """`OcrWriter.update_ocr_template` (OcrTemplateViewSet partial update)."""
+        return ocr.update(self.state.ocr, self.user, template_id, values, self._fields_by_id())
+
+    @write
+    async def delete_ocr_template(self, template_id: int) -> None:
+        """`OcrWriter.delete_ocr_template` (OcrTemplateViewSet destroy)."""
+        ocr.delete(self.state.ocr, self.user, template_id)
+
+    @write
+    async def run_zone_ocr(
+        self, document_ids: Sequence[int], template_id: int | None
+    ) -> ZoneOcrStart:
+        """`OcrWriter.run_zone_ocr`: the template (400), then the documents and permissions.
+
+        One document: 404 for a missing one, 403 without a change permission, ``skipped`` when no
+        template applies. Several: Paperless's 400 for unknown or repeated ids, then 403.
+        """
+        data = self.state.ocr
+        template = ocr.template_of(data, self.user, template_id)
+        if len(document_ids) == 1:
+            found = [d for d in self.state.documents if d.id == document_ids[0]]
+            if not found:
+                raise ocr_missing(document_ids[0])
+            document = found[0]
+            if not (self.user.has("change_document") and document.changeable_by(self.user)):
+                raise self._denied()
+            if template is None and not ocr.applies(data, self.user, document):
+                return ZoneOcrStart(task_id=None, skipped=True)
+        else:
+            self._pdf_allowed(self._pdf_documents(document_ids), adds=False, owner_only=False)
+        data.runs.append((tuple(document_ids), template_id))
+        return ZoneOcrStart(task_id=self._pdf_task("run_zone_ocr", ()))
+
+    def _fields_by_id(self) -> dict[int, FakeCustomField]:
+        return {f.id: f for f in self.state.custom_fields}
 
     # --- WorkflowReader and WorkflowWriter (the logic is in fakes/workflows.py)
 

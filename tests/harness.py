@@ -306,6 +306,8 @@ def serve(  # noqa: PLR0913 -- one keyword per seam of the server
                 reports=reports or fake,
                 task_lists=task_lists or fake,
                 task_list_writes=task_list_writes or fake,
+                ocr=fake,
+                ocr_writes=fake,
             )
         ),
         sleep=sleep,
