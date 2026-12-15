@@ -79,6 +79,7 @@ Limits.
 | `POST /api/documents/remove_password/` | `remove_document_password` |  |
 | `POST /api/documents/reprocess/` | `bulk_edit_documents`, `reprocess_documents` |  |
 | `POST /api/documents/rotate/` | `rotate_documents` |  |
+| `POST /api/documents/run_zone_ocr/` |  | PLMCP-124 |
 | `POST /api/documents/selection_data/` | `read_documents` |  |
 | `DELETE /api/documents/{id}/` | `delete_document` |  |
 | `GET /api/documents/{id}/` | `correct_document_text`, `delete_document`, `delete_document_version`, `delete_note`, `delete_pages` and 25 more |  |
@@ -90,10 +91,11 @@ Limits.
 | `GET /api/documents/{id}/history/` | `explain_workflow`, `get_document` |  |
 | `GET /api/documents/{id}/metadata/` | `delete_pages`, `download_document`, `edit_pdf`, `email_documents`, `extract_pages` and 11 more |  |
 | `DELETE /api/documents/{id}/notes/` | `delete_note` |  |
-| `GET /api/documents/{id}/notes/` | `add_notes`, `delete_note`, `get_document`, `read_documents` |  |
+| `GET /api/documents/{id}/notes/` | `add_note`, `add_notes`, `delete_note`, `get_document`, `read_documents` |  |
 | `POST /api/documents/{id}/notes/` | `add_note`, `add_notes` |  |
 | `GET /api/documents/{id}/preview/` |  | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-99 - Left-out-of-the-rest-of-the-Paperless-API-what-another-way-does-what-the-server-must-not-touch-and-what-does-nothing.md) |
 | `GET /api/documents/{id}/root/` | `empty_trash`, `upload_document`, `upload_document_version`, `upload_documents` |  |
+| `POST /api/documents/{id}/run-zone-ocr/` |  | PLMCP-124 |
 | `GET /api/documents/{id}/share_links/` |  | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-99 - Left-out-of-the-rest-of-the-Paperless-API-what-another-way-does-what-the-server-must-not-touch-and-what-does-nothing.md) |
 | `GET /api/documents/{id}/suggestions/` | `get_document` |  |
 | `GET /api/documents/{id}/thumb/` | `get_document_thumbnail`, `get_trashed_file` |  |
@@ -123,6 +125,14 @@ Limits.
 | `PATCH /api/mail_rules/{id}/` | `set_permissions`, `update_mail_rule` |  |
 | `PUT /api/mail_rules/{id}/` |  | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-79 - Token-accounts-keep-their-token-PUT-unsaved-tests-and-OAuth-creation-stay-out-of-the-mail-tools.md) |
 | `GET /api/oauth/callback/` |  | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-79 - Token-accounts-keep-their-token-PUT-unsaved-tests-and-OAuth-creation-stay-out-of-the-mail-tools.md) |
+| `GET /api/ocr_templates/` |  | PLMCP-124 |
+| `POST /api/ocr_templates/` |  | PLMCP-124 |
+| `GET /api/ocr_templates/document-page-image/{doc_id}/{page}/` |  | PLMCP-124 |
+| `POST /api/ocr_templates/test-zone/` |  | PLMCP-124 |
+| `DELETE /api/ocr_templates/{id}/` |  | PLMCP-124 |
+| `GET /api/ocr_templates/{id}/` |  | PLMCP-124 |
+| `PATCH /api/ocr_templates/{id}/` |  | PLMCP-124 |
+| `PUT /api/ocr_templates/{id}/` |  | PLMCP-124 |
 | `GET /api/processed_mail/` | `delete_processed_mail`, `explain_mail_import`, `get_processed_mail`, `list_processed_mail` |  |
 | `POST /api/processed_mail/bulk_delete/` | `delete_processed_mail` |  |
 | `GET /api/processed_mail/{id}/` | `delete_processed_mail`, `get_processed_mail` |  |
@@ -134,6 +144,7 @@ Limits.
 | `DELETE /api/profile/totp/` |  | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-99 - Left-out-of-the-rest-of-the-Paperless-API-what-another-way-does-what-the-server-must-not-touch-and-what-does-nothing.md) |
 | `GET /api/profile/totp/` |  | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-99 - Left-out-of-the-rest-of-the-Paperless-API-what-another-way-does-what-the-server-must-not-touch-and-what-does-nothing.md) |
 | `POST /api/profile/totp/` |  | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-99 - Left-out-of-the-rest-of-the-Paperless-API-what-another-way-does-what-the-server-must-not-touch-and-what-does-nothing.md) |
+| `GET /api/release_notes/` |  | PLMCP-124 |
 | `GET /api/remote_version/` | `get_system_report` |  |
 | `GET /api/saved_views/` | `add_notes`, `bulk_edit_documents`, `create_saved_view`, `delete_saved_view`, `get_saved_view` and 8 more |  |
 | `POST /api/saved_views/` | `create_saved_view` |  |

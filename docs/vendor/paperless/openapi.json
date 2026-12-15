@@ -288,7 +288,6 @@
     "/api/correspondents/": {
       "get": {
         "operationId": "correspondents_list",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "parameters": [
           {
             "in": "query",
@@ -402,7 +401,6 @@
       },
       "post": {
         "operationId": "correspondents_create",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "tags": [
           "correspondents"
         ],
@@ -454,7 +452,6 @@
     "/api/correspondents/{id}/": {
       "get": {
         "operationId": "correspondents_retrieve",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "parameters": [
           {
             "in": "query",
@@ -502,7 +499,6 @@
       },
       "put": {
         "operationId": "correspondents_update",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "parameters": [
           {
             "in": "path",
@@ -563,7 +559,6 @@
       },
       "patch": {
         "operationId": "correspondents_partial_update",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "parameters": [
           {
             "in": "path",
@@ -623,7 +618,6 @@
       },
       "delete": {
         "operationId": "correspondents_destroy",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "parameters": [
           {
             "in": "path",
@@ -659,7 +653,6 @@
     "/api/custom_fields/": {
       "get": {
         "operationId": "custom_fields_list",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "parameters": [
           {
             "in": "query",
@@ -766,7 +759,6 @@
       },
       "post": {
         "operationId": "custom_fields_create",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "tags": [
           "custom_fields"
         ],
@@ -818,7 +810,6 @@
     "/api/custom_fields/{id}/": {
       "get": {
         "operationId": "custom_fields_retrieve",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "parameters": [
           {
             "in": "path",
@@ -859,7 +850,6 @@
       },
       "put": {
         "operationId": "custom_fields_update",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "parameters": [
           {
             "in": "path",
@@ -920,7 +910,6 @@
       },
       "patch": {
         "operationId": "custom_fields_partial_update",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "parameters": [
           {
             "in": "path",
@@ -980,7 +969,6 @@
       },
       "delete": {
         "operationId": "custom_fields_destroy",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "parameters": [
           {
             "in": "path",
@@ -1016,7 +1004,6 @@
     "/api/document_types/": {
       "get": {
         "operationId": "document_types_list",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "parameters": [
           {
             "in": "query",
@@ -1130,7 +1117,6 @@
       },
       "post": {
         "operationId": "document_types_create",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "tags": [
           "document_types"
         ],
@@ -1182,7 +1168,6 @@
     "/api/document_types/{id}/": {
       "get": {
         "operationId": "document_types_retrieve",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "parameters": [
           {
             "in": "query",
@@ -1230,7 +1215,6 @@
       },
       "put": {
         "operationId": "document_types_update",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "parameters": [
           {
             "in": "path",
@@ -1291,7 +1275,6 @@
       },
       "patch": {
         "operationId": "document_types_partial_update",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "parameters": [
           {
             "in": "path",
@@ -1351,7 +1334,6 @@
       },
       "delete": {
         "operationId": "document_types_destroy",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "parameters": [
           {
             "in": "path",
@@ -2407,7 +2389,6 @@
       },
       "put": {
         "operationId": "documents_update",
-        "description": "Prefetch Django-Guardian permissions for a list before serialization, to avoid N+1 queries.",
         "parameters": [
           {
             "in": "path",
@@ -2468,7 +2449,6 @@
       },
       "patch": {
         "operationId": "documents_partial_update",
-        "description": "Prefetch Django-Guardian permissions for a list before serialization, to avoid N+1 queries.",
         "parameters": [
           {
             "in": "path",
@@ -2528,7 +2508,6 @@
       },
       "delete": {
         "operationId": "documents_destroy",
-        "description": "Prefetch Django-Guardian permissions for a list before serialization, to avoid N+1 queries.",
         "parameters": [
           {
             "in": "path",
@@ -3122,7 +3101,6 @@
     "/api/documents/{id}/root/": {
       "get": {
         "operationId": "documents_root",
-        "description": "Prefetch Django-Guardian permissions for a list before serialization, to avoid N+1 queries.",
         "parameters": [
           {
             "in": "path",
@@ -3162,6 +3140,86 @@
         }
       }
     },
+    "/api/documents/{id}/run-zone-ocr/": {
+      "post": {
+        "operationId": "documents_run_zone_ocr",
+        "description": "Queue zone-based OCR extraction on this document, with the given\ntemplate or with every template that matches it. The file version\ngiven by the version parameter is run when it is not the root\ndocument. Responds with the task id, or skipped when no template\napplies.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "A unique integer value identifying this document.",
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "File version ID. Defaults to the latest version."
+          }
+        ],
+        "tags": [
+          "documents"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunZoneOcrRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/RunZoneOcrRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/RunZoneOcrRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "PaperelessBasicAuthentication": []
+          },
+          {
+            "tokenAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunZoneOcrResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OcrError"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
     "/api/documents/{id}/share_links/": {
       "get": {
         "operationId": "document_share_links",
@@ -3171,7 +3229,7 @@
             "in": "path",
             "name": "id",
             "schema": {
-              "type": "string"
+              "type": "integer"
             },
             "required": true
           }
@@ -3331,7 +3389,6 @@
     "/api/documents/{id}/update_version/": {
       "post": {
         "operationId": "documents_update_version",
-        "description": "Prefetch Django-Guardian permissions for a list before serialization, to avoid N+1 queries.",
         "parameters": [
           {
             "in": "path",
@@ -3384,7 +3441,6 @@
     "/api/documents/{id}/versions/{version_id}/": {
       "patch": {
         "operationId": "documents_update_version_label",
-        "description": "Prefetch Django-Guardian permissions for a list before serialization, to avoid N+1 queries.",
         "parameters": [
           {
             "in": "path",
@@ -3452,7 +3508,6 @@
       },
       "delete": {
         "operationId": "documents_delete_version",
-        "description": "Prefetch Django-Guardian permissions for a list before serialization, to avoid N+1 queries.",
         "parameters": [
           {
             "in": "path",
@@ -4069,6 +4124,47 @@
         }
       }
     },
+    "/api/documents/run_zone_ocr/": {
+      "post": {
+        "operationId": "documents_run_zone_ocr_bulk",
+        "description": "Run OCR template zone extraction on selected documents",
+        "tags": [
+          "documents"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunZoneOcrDocumentsRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "PaperelessBasicAuthentication": []
+          },
+          {
+            "tokenAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunZoneOcrDocumentsResult"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
     "/api/documents/selection_data/": {
       "post": {
         "operationId": "documents_selection_data_create",
@@ -4490,7 +4586,12 @@
             "in": "path",
             "name": "id",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "celery",
+                "mail",
+                "paperless"
+              ]
             },
             "required": true
           },
@@ -4540,7 +4641,6 @@
     "/api/mail_accounts/": {
       "get": {
         "operationId": "mail_accounts_list",
-        "description": "Pass a user object to serializer",
         "parameters": [
           {
             "name": "page",
@@ -4590,7 +4690,6 @@
       },
       "post": {
         "operationId": "mail_accounts_create",
-        "description": "Pass a user object to serializer",
         "tags": [
           "mail_accounts"
         ],
@@ -4642,7 +4741,6 @@
     "/api/mail_accounts/{id}/": {
       "get": {
         "operationId": "mail_accounts_retrieve",
-        "description": "Pass a user object to serializer",
         "parameters": [
           {
             "in": "path",
@@ -4683,7 +4781,6 @@
       },
       "put": {
         "operationId": "mail_accounts_update",
-        "description": "Pass a user object to serializer",
         "parameters": [
           {
             "in": "path",
@@ -4744,7 +4841,6 @@
       },
       "patch": {
         "operationId": "mail_accounts_partial_update",
-        "description": "Pass a user object to serializer",
         "parameters": [
           {
             "in": "path",
@@ -4804,7 +4900,6 @@
       },
       "delete": {
         "operationId": "mail_accounts_destroy",
-        "description": "Pass a user object to serializer",
         "parameters": [
           {
             "in": "path",
@@ -4968,7 +5063,6 @@
     "/api/mail_rules/": {
       "get": {
         "operationId": "mail_rules_list",
-        "description": "Pass a user object to serializer",
         "parameters": [
           {
             "name": "page",
@@ -5018,7 +5112,6 @@
       },
       "post": {
         "operationId": "mail_rules_create",
-        "description": "Pass a user object to serializer",
         "tags": [
           "mail_rules"
         ],
@@ -5070,7 +5163,6 @@
     "/api/mail_rules/{id}/": {
       "get": {
         "operationId": "mail_rules_retrieve",
-        "description": "Pass a user object to serializer",
         "parameters": [
           {
             "in": "path",
@@ -5111,7 +5203,6 @@
       },
       "put": {
         "operationId": "mail_rules_update",
-        "description": "Pass a user object to serializer",
         "parameters": [
           {
             "in": "path",
@@ -5172,7 +5263,6 @@
       },
       "patch": {
         "operationId": "mail_rules_partial_update",
-        "description": "Pass a user object to serializer",
         "parameters": [
           {
             "in": "path",
@@ -5232,7 +5322,6 @@
       },
       "delete": {
         "operationId": "mail_rules_destroy",
-        "description": "Pass a user object to serializer",
         "parameters": [
           {
             "in": "path",
@@ -5268,7 +5357,37 @@
     "/api/oauth/callback/": {
       "get": {
         "operationId": "oauth_callback_retrieve",
-        "description": "Callback view for OAuth2 authentication",
+        "description": "Callback view for OAuth2 authentication. Redirects back to the frontend, with the outcome in the query string",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "code",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Authorization code returned by the OAuth provider",
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "scope",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Granted scopes, sent by Gmail but not by Outlook"
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "State value, must match the one stored in the session",
+            "required": true
+          }
+        ],
         "tags": [
           "oauth"
         ],
@@ -5284,8 +5403,442 @@
           }
         ],
         "responses": {
-          "200": {
+          "302": {
             "description": "No response body"
+          },
+          "400": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/ocr_templates/": {
+      "get": {
+        "operationId": "ocr_templates_list",
+        "description": "CRUD for OCR templates with zone definitions.",
+        "parameters": [
+          {
+            "name": "ordering",
+            "required": false,
+            "in": "query",
+            "description": "Which field to use when ordering the results.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "A page number within the paginated result set.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page_size",
+            "required": false,
+            "in": "query",
+            "description": "Number of results to return per page.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "tags": [
+          "ocr_templates"
+        ],
+        "security": [
+          {
+            "PaperelessBasicAuthentication": []
+          },
+          {
+            "tokenAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedOcrTemplateList"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      },
+      "post": {
+        "operationId": "ocr_templates_create",
+        "description": "CRUD for OCR templates with zone definitions.",
+        "tags": [
+          "ocr_templates"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OcrTemplateRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/OcrTemplateRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/OcrTemplateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PaperelessBasicAuthentication": []
+          },
+          {
+            "tokenAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OcrTemplate"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/ocr_templates/{id}/": {
+      "get": {
+        "operationId": "ocr_templates_retrieve",
+        "description": "CRUD for OCR templates with zone definitions.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "A unique integer value identifying this OCR template.",
+            "required": true
+          }
+        ],
+        "tags": [
+          "ocr_templates"
+        ],
+        "security": [
+          {
+            "PaperelessBasicAuthentication": []
+          },
+          {
+            "tokenAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OcrTemplate"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      },
+      "put": {
+        "operationId": "ocr_templates_update",
+        "description": "CRUD for OCR templates with zone definitions.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "A unique integer value identifying this OCR template.",
+            "required": true
+          }
+        ],
+        "tags": [
+          "ocr_templates"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OcrTemplateRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/OcrTemplateRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/OcrTemplateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PaperelessBasicAuthentication": []
+          },
+          {
+            "tokenAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OcrTemplate"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      },
+      "patch": {
+        "operationId": "ocr_templates_partial_update",
+        "description": "CRUD for OCR templates with zone definitions.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "A unique integer value identifying this OCR template.",
+            "required": true
+          }
+        ],
+        "tags": [
+          "ocr_templates"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedOcrTemplateRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedOcrTemplateRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedOcrTemplateRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "PaperelessBasicAuthentication": []
+          },
+          {
+            "tokenAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OcrTemplate"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      },
+      "delete": {
+        "operationId": "ocr_templates_destroy",
+        "description": "CRUD for OCR templates with zone definitions.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "A unique integer value identifying this OCR template.",
+            "required": true
+          }
+        ],
+        "tags": [
+          "ocr_templates"
+        ],
+        "security": [
+          {
+            "PaperelessBasicAuthentication": []
+          },
+          {
+            "tokenAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          }
+        }
+      }
+    },
+    "/api/ocr_templates/document-page-image/{doc_id}/{page}/": {
+      "get": {
+        "operationId": "ocr_templates_document_page_image_retrieve",
+        "description": "Render a page for the template editor's zone overlay. The page in the URL is\n1-based, like a zone's page.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "doc_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "1-based page number",
+            "required": true
+          }
+        ],
+        "tags": [
+          "ocr_templates"
+        ],
+        "security": [
+          {
+            "PaperelessBasicAuthentication": []
+          },
+          {
+            "tokenAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/ocr_templates/test-zone/": {
+      "post": {
+        "operationId": "ocr_templates_test_zone_create",
+        "description": "Extract an ad-hoc zone without changing the document.",
+        "tags": [
+          "ocr_templates"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OcrTemplateTestRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/OcrTemplateTestRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/OcrTemplateTestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PaperelessBasicAuthentication": []
+          },
+          {
+            "tokenAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OcrTemplateTestResult"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OcrError"
+                }
+              }
+            },
+            "description": ""
           }
         }
       }
@@ -5293,7 +5846,6 @@
     "/api/processed_mail/": {
       "get": {
         "operationId": "processed_mail_list",
-        "description": "Pass a user object to serializer",
         "parameters": [
           {
             "name": "ordering",
@@ -5368,7 +5920,6 @@
     "/api/processed_mail/{id}/": {
       "get": {
         "operationId": "processed_mail_retrieve",
-        "description": "Pass a user object to serializer",
         "parameters": [
           {
             "in": "path",
@@ -5640,7 +6191,7 @@
     },
     "/api/profile/social_account_providers/": {
       "get": {
-        "operationId": "profile_social_account_providers_retrieve",
+        "operationId": "profile_social_account_providers_list",
         "description": "List of social account providers",
         "tags": [
           "profile"
@@ -5661,8 +6212,10 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {}
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SocialAccountProvider"
+                  }
                 }
               }
             },
@@ -5674,7 +6227,7 @@
     "/api/profile/totp/": {
       "get": {
         "operationId": "profile_totp_retrieve",
-        "description": "Generates a new TOTP secret and returns the URL and SVG",
+        "description": "Generate a new TOTP secret, its otpauth URL and a QR code",
         "tags": [
           "profile"
         ],
@@ -5694,8 +6247,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {}
+                  "$ref": "#/components/schemas/TotpSetup"
                 }
               }
             },
@@ -5746,8 +6298,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {}
+                  "$ref": "#/components/schemas/TotpActivation"
                 }
               }
             },
@@ -5796,6 +6347,54 @@
         }
       }
     },
+    "/api/release_notes/": {
+      "get": {
+        "operationId": "release_notes_retrieve",
+        "description": "Get release notes from GitHub for releases newer than `since`, up to and including `until` (default: the running version). Without `since`, only the `until` version's notes are returned.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "until",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "release_notes"
+        ],
+        "security": [
+          {
+            "PaperelessBasicAuthentication": []
+          },
+          {
+            "tokenAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseNotes"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
     "/api/remote_version/": {
       "get": {
         "operationId": "remote_version_retrieve",
@@ -5820,8 +6419,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {}
+                  "$ref": "#/components/schemas/RemoteVersion"
                 }
               }
             },
@@ -5833,7 +6431,6 @@
     "/api/saved_views/": {
       "get": {
         "operationId": "saved_views_list",
-        "description": "Prefetch Django-Guardian permissions for a list before serialization, to avoid N+1 queries.",
         "parameters": [
           {
             "in": "query",
@@ -5899,7 +6496,6 @@
       },
       "post": {
         "operationId": "saved_views_create",
-        "description": "Prefetch Django-Guardian permissions for a list before serialization, to avoid N+1 queries.",
         "tags": [
           "saved_views"
         ],
@@ -5951,7 +6547,6 @@
     "/api/saved_views/{id}/": {
       "get": {
         "operationId": "saved_views_retrieve",
-        "description": "Prefetch Django-Guardian permissions for a list before serialization, to avoid N+1 queries.",
         "parameters": [
           {
             "in": "query",
@@ -5999,7 +6594,6 @@
       },
       "put": {
         "operationId": "saved_views_update",
-        "description": "Prefetch Django-Guardian permissions for a list before serialization, to avoid N+1 queries.",
         "parameters": [
           {
             "in": "path",
@@ -6060,7 +6654,6 @@
       },
       "patch": {
         "operationId": "saved_views_partial_update",
-        "description": "Prefetch Django-Guardian permissions for a list before serialization, to avoid N+1 queries.",
         "parameters": [
           {
             "in": "path",
@@ -6120,7 +6713,6 @@
       },
       "delete": {
         "operationId": "saved_views_destroy",
-        "description": "Prefetch Django-Guardian permissions for a list before serialization, to avoid N+1 queries.",
         "parameters": [
           {
             "in": "path",
@@ -6260,7 +6852,6 @@
     "/api/share_link_bundles/": {
       "get": {
         "operationId": "share_link_bundles_list",
-        "description": "Pass a user object to serializer",
         "parameters": [
           {
             "in": "query",
@@ -6510,7 +7101,6 @@
       },
       "post": {
         "operationId": "share_link_bundles_create",
-        "description": "Pass a user object to serializer",
         "tags": [
           "share_link_bundles"
         ],
@@ -6562,7 +7152,6 @@
     "/api/share_link_bundles/{id}/": {
       "get": {
         "operationId": "share_link_bundles_retrieve",
-        "description": "Pass a user object to serializer",
         "parameters": [
           {
             "in": "path",
@@ -6603,7 +7192,6 @@
       },
       "delete": {
         "operationId": "share_link_bundles_destroy",
-        "description": "Pass a user object to serializer",
         "parameters": [
           {
             "in": "path",
@@ -6712,7 +7300,6 @@
     "/api/share_links/": {
       "get": {
         "operationId": "share_links_list",
-        "description": "Pass a user object to serializer",
         "parameters": [
           {
             "in": "query",
@@ -6941,7 +7528,6 @@
       },
       "post": {
         "operationId": "share_links_create",
-        "description": "Pass a user object to serializer",
         "tags": [
           "share_links"
         ],
@@ -6992,7 +7578,6 @@
     "/api/share_links/{id}/": {
       "get": {
         "operationId": "share_links_retrieve",
-        "description": "Pass a user object to serializer",
         "parameters": [
           {
             "in": "path",
@@ -7033,7 +7618,6 @@
       },
       "delete": {
         "operationId": "share_links_destroy",
-        "description": "Pass a user object to serializer",
         "parameters": [
           {
             "in": "path",
@@ -7089,8 +7673,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {}
+                  "$ref": "#/components/schemas/Statistics"
                 }
               }
             },
@@ -7134,7 +7717,6 @@
     "/api/storage_paths/": {
       "get": {
         "operationId": "storage_paths_list",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "parameters": [
           {
             "in": "query",
@@ -7276,7 +7858,6 @@
       },
       "post": {
         "operationId": "storage_paths_create",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "tags": [
           "storage_paths"
         ],
@@ -7328,7 +7909,6 @@
     "/api/storage_paths/{id}/": {
       "get": {
         "operationId": "storage_paths_retrieve",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "parameters": [
           {
             "in": "query",
@@ -7376,7 +7956,6 @@
       },
       "put": {
         "operationId": "storage_paths_update",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "parameters": [
           {
             "in": "path",
@@ -7437,7 +8016,6 @@
       },
       "patch": {
         "operationId": "storage_paths_partial_update",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "parameters": [
           {
             "in": "path",
@@ -7585,7 +8163,6 @@
     "/api/tags/": {
       "get": {
         "operationId": "tags_list",
-        "description": "Build a children map once to avoid per-parent queries in the serializer.",
         "parameters": [
           {
             "in": "query",
@@ -7707,7 +8284,6 @@
       },
       "post": {
         "operationId": "tags_create",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "tags": [
           "tags"
         ],
@@ -7759,7 +8335,6 @@
     "/api/tags/{id}/": {
       "get": {
         "operationId": "tags_retrieve",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "parameters": [
           {
             "in": "query",
@@ -7807,7 +8382,6 @@
       },
       "put": {
         "operationId": "tags_update",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "parameters": [
           {
             "in": "path",
@@ -7868,7 +8442,6 @@
       },
       "patch": {
         "operationId": "tags_partial_update",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "parameters": [
           {
             "in": "path",
@@ -7928,7 +8501,6 @@
       },
       "delete": {
         "operationId": "tags_destroy",
-        "description": "Mixin to add document count to queryset, permissions-aware if needed",
         "parameters": [
           {
             "in": "path",
@@ -8754,6 +9326,7 @@
     "/api/trash/": {
       "get": {
         "operationId": "trash_list",
+        "description": "List the documents in the trash",
         "parameters": [
           {
             "name": "page",
@@ -8790,12 +9363,20 @@
         ],
         "responses": {
           "200": {
-            "description": "No response body"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedDocumentList"
+                }
+              }
+            },
+            "description": ""
           }
         }
       },
       "post": {
         "operationId": "trash_create",
+        "description": "Restore documents from the trash, or delete them permanently",
         "tags": [
           "trash"
         ],
@@ -8832,7 +9413,14 @@
         ],
         "responses": {
           "200": {
-            "description": "No response body"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrashActionResult"
+                }
+              }
+            },
+            "description": ""
           }
         }
       }
@@ -13252,7 +13840,6 @@
           "action_parameter": {
             "type": "string",
             "nullable": true,
-            "minLength": 1,
             "default": ""
           },
           "assign_title_from": {
@@ -13563,6 +14150,21 @@
           "unapplied_migrations"
         ]
       },
+      "MimeTypeCount": {
+        "type": "object",
+        "properties": {
+          "mime_type": {
+            "type": "string"
+          },
+          "mime_type_count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mime_type",
+          "mime_type_count"
+        ]
+      },
       "ModeEnum": {
         "enum": [
           "auto",
@@ -13665,6 +14267,530 @@
         ],
         "type": "string",
         "description": "* `tags` - tags\n* `correspondents` - correspondents\n* `document_types` - document_types\n* `storage_paths` - storage_paths"
+      },
+      "OcrError": {
+        "type": "object",
+        "description": "The body of an error response from the OCR template actions.",
+        "properties": {
+          "error": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "OcrTemplate": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "match": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "matching_algorithm": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkflowTriggerMatchingAlgorithmEnum"
+              }
+            ],
+            "minimum": 0,
+            "maximum": 9223372036854775807
+          },
+          "is_insensitive": {
+            "type": "boolean"
+          },
+          "source_width": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": 1,
+            "format": "int64",
+            "description": "Width of the image the zones were drawn on (px)"
+          },
+          "source_height": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": 1,
+            "format": "int64",
+            "description": "Height of the image the zones were drawn on (px)"
+          },
+          "sample_document": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Document used for previewing zones in the editor"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "combine_formats": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "zones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OcrTemplateZone"
+            }
+          },
+          "owner": {
+            "type": "integer",
+            "nullable": true
+          },
+          "user_can_change": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "created",
+          "id",
+          "name",
+          "source_height",
+          "source_width",
+          "updated",
+          "user_can_change"
+        ]
+      },
+      "OcrTemplateRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "match": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "matching_algorithm": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkflowTriggerMatchingAlgorithmEnum"
+              }
+            ],
+            "minimum": 0,
+            "maximum": 9223372036854775807
+          },
+          "is_insensitive": {
+            "type": "boolean"
+          },
+          "source_width": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": 1,
+            "format": "int64",
+            "description": "Width of the image the zones were drawn on (px)"
+          },
+          "source_height": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": 1,
+            "format": "int64",
+            "description": "Height of the image the zones were drawn on (px)"
+          },
+          "sample_document": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Document used for previewing zones in the editor"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "combine_formats": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "zones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OcrTemplateZoneRequest"
+            }
+          },
+          "owner": {
+            "type": "integer",
+            "nullable": true
+          },
+          "set_permissions": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SetPermissionsRequest"
+              }
+            ],
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "name",
+          "source_height",
+          "source_width"
+        ]
+      },
+      "OcrTemplateTestRequest": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "integer"
+          },
+          "zone": {
+            "$ref": "#/components/schemas/OcrTemplateZoneTestRequest"
+          }
+        },
+        "required": [
+          "document",
+          "zone"
+        ]
+      },
+      "OcrTemplateTestResult": {
+        "type": "object",
+        "description": "The extraction preview returned for an ad-hoc zone.",
+        "properties": {
+          "raw_text": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "value": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "regex": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "regex_match": {
+            "type": "boolean",
+            "readOnly": true,
+            "nullable": true,
+            "description": "Whether the value fully matches the regex, or null when not checked."
+          }
+        },
+        "required": [
+          "raw_text",
+          "regex",
+          "regex_match",
+          "value"
+        ]
+      },
+      "OcrTemplateZone": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "title": "Zone name",
+            "description": "Descriptive name for this zone (e.g. 'Invoice Number')",
+            "maxLength": 128
+          },
+          "target": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TargetEnum"
+              }
+            ],
+            "description": "Where the extracted value is written: a custom field, or a built-in document field (title, ASN, created date)\n\n* `custom_field` - Custom field\n* `title` - Title\n* `asn` - Archive serial number\n* `created` - Date created"
+          },
+          "custom_field": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Target custom field (only used when target is 'custom_field')"
+          },
+          "page": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": -9223372036854775808,
+            "format": "int64",
+            "nullable": true,
+            "description": "Page (1 = first, -1 = last; blank = first page)"
+          },
+          "x": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "format": "int64",
+            "description": "Left edge (px)"
+          },
+          "y": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "format": "int64",
+            "description": "Top edge (px)"
+          },
+          "width": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": 1,
+            "format": "int64",
+            "description": "Zone width (px)"
+          },
+          "height": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": 1,
+            "format": "int64",
+            "description": "Zone height (px)"
+          },
+          "ocr_language": {
+            "type": "string",
+            "description": "Tesseract language code(s), e.g. 'deu+eng'",
+            "maxLength": 32
+          },
+          "transform": {
+            "$ref": "#/components/schemas/TransformEnum"
+          },
+          "date_format": {
+            "type": "string",
+            "description": "Python strptime format for the 'Parse date' transform (e.g. %d.%m.%Y). Blank = auto-detect.",
+            "maxLength": 64
+          },
+          "order": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "format": "int64"
+          },
+          "zone_source_width": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "format": "int64",
+            "nullable": true,
+            "description": "Width of the page image this zone was drawn on (px). Falls back to template source_width if unset."
+          },
+          "zone_source_height": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "format": "int64",
+            "nullable": true,
+            "description": "Height of the page image this zone was drawn on (px). Falls back to template source_height if unset."
+          },
+          "validation_regex": {
+            "type": "string",
+            "description": "Optional regex pattern. Extracted text is only accepted if it fully matches.",
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "height",
+          "id",
+          "name",
+          "width",
+          "x",
+          "y"
+        ]
+      },
+      "OcrTemplateZoneRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Zone name",
+            "description": "Descriptive name for this zone (e.g. 'Invoice Number')",
+            "maxLength": 128
+          },
+          "target": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TargetEnum"
+              }
+            ],
+            "description": "Where the extracted value is written: a custom field, or a built-in document field (title, ASN, created date)\n\n* `custom_field` - Custom field\n* `title` - Title\n* `asn` - Archive serial number\n* `created` - Date created"
+          },
+          "custom_field": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Target custom field (only used when target is 'custom_field')"
+          },
+          "page": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": -9223372036854775808,
+            "format": "int64",
+            "nullable": true,
+            "description": "Page (1 = first, -1 = last; blank = first page)"
+          },
+          "x": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "format": "int64",
+            "description": "Left edge (px)"
+          },
+          "y": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "format": "int64",
+            "description": "Top edge (px)"
+          },
+          "width": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": 1,
+            "format": "int64",
+            "description": "Zone width (px)"
+          },
+          "height": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": 1,
+            "format": "int64",
+            "description": "Zone height (px)"
+          },
+          "ocr_language": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Tesseract language code(s), e.g. 'deu+eng'",
+            "maxLength": 32
+          },
+          "transform": {
+            "$ref": "#/components/schemas/TransformEnum"
+          },
+          "date_format": {
+            "type": "string",
+            "description": "Python strptime format for the 'Parse date' transform (e.g. %d.%m.%Y). Blank = auto-detect.",
+            "maxLength": 64
+          },
+          "order": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "format": "int64"
+          },
+          "zone_source_width": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "format": "int64",
+            "nullable": true,
+            "description": "Width of the page image this zone was drawn on (px). Falls back to template source_width if unset."
+          },
+          "zone_source_height": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "format": "int64",
+            "nullable": true,
+            "description": "Height of the page image this zone was drawn on (px). Falls back to template source_height if unset."
+          },
+          "validation_regex": {
+            "type": "string",
+            "description": "Optional regex pattern. Extracted text is only accepted if it fully matches.",
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "height",
+          "name",
+          "width",
+          "x",
+          "y"
+        ]
+      },
+      "OcrTemplateZoneTestRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "default": "test"
+          },
+          "x": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0
+          },
+          "y": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 2
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 2
+          },
+          "page": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": -9223372036854775808,
+            "format": "int64",
+            "nullable": true,
+            "description": "Page (1 = first, -1 = last; blank = first page)"
+          },
+          "ocr_language": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Tesseract language code(s), e.g. 'deu+eng'",
+            "maxLength": 32
+          },
+          "transform": {
+            "$ref": "#/components/schemas/TransformEnum"
+          },
+          "date_format": {
+            "type": "string",
+            "description": "Python strptime format for the 'Parse date' transform (e.g. %d.%m.%Y). Blank = auto-detect.",
+            "maxLength": 64
+          },
+          "validation_regex": {
+            "type": "string",
+            "description": "Optional regex pattern. Extracted text is only accepted if it fully matches.",
+            "maxLength": 256
+          },
+          "zone_source_width": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": 1,
+            "format": "int64",
+            "nullable": true,
+            "description": "Width of the page image this zone was drawn on (px). Falls back to template source_width if unset."
+          },
+          "zone_source_height": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": 1,
+            "format": "int64",
+            "nullable": true,
+            "description": "Height of the page image this zone was drawn on (px). Falls back to template source_height if unset."
+          }
+        },
+        "required": [
+          "height",
+          "width"
+        ]
       },
       "OperationEnum": {
         "enum": [
@@ -13952,6 +15078,37 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MailRule"
+            }
+          }
+        }
+      },
+      "PaginatedOcrTemplateList": {
+        "type": "object",
+        "required": [
+          "count",
+          "results"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "example": 123
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=4"
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=2"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OcrTemplate"
             }
           }
         }
@@ -15031,7 +16188,6 @@
           "action_parameter": {
             "type": "string",
             "nullable": true,
-            "minLength": 1,
             "default": ""
           },
           "assign_title_from": {
@@ -15118,6 +16274,78 @@
             "type": "boolean",
             "title": "Stop processing further rules",
             "description": "If True, no further rules will be processed after this one if any document is queued."
+          }
+        }
+      },
+      "PatchedOcrTemplateRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "match": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "matching_algorithm": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkflowTriggerMatchingAlgorithmEnum"
+              }
+            ],
+            "minimum": 0,
+            "maximum": 9223372036854775807
+          },
+          "is_insensitive": {
+            "type": "boolean"
+          },
+          "source_width": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": 1,
+            "format": "int64",
+            "description": "Width of the image the zones were drawn on (px)"
+          },
+          "source_height": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": 1,
+            "format": "int64",
+            "description": "Height of the image the zones were drawn on (px)"
+          },
+          "sample_document": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Document used for previewing zones in the editor"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "combine_formats": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "zones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OcrTemplateZoneRequest"
+            }
+          },
+          "owner": {
+            "type": "integer",
+            "nullable": true
+          },
+          "set_permissions": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SetPermissionsRequest"
+              }
+            ],
+            "writeOnly": true
           }
         }
       },
@@ -16064,6 +17292,13 @@
           "social_accounts"
         ]
       },
+      "ReasonEnum": {
+        "enum": [
+          "no_template"
+        ],
+        "type": "string",
+        "description": "* `no_template` - no_template"
+      },
       "RebuildBundleError": {
         "type": "object",
         "properties": {
@@ -16073,6 +17308,31 @@
         },
         "required": [
           "detail"
+        ]
+      },
+      "ReleaseNotes": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "releases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            },
+            "description": "GitHub release objects"
+          },
+          "stars": {
+            "type": "integer",
+            "nullable": true
+          }
+        },
+        "required": [
+          "releases",
+          "stars",
+          "version"
         ]
       },
       "RemoteOcrEngineEnum": {
@@ -16089,6 +17349,21 @@
         ],
         "type": "string",
         "description": "* `always` - All supported documents\n* `workflow_only` - Only when a workflow enables it"
+      },
+      "RemoteVersion": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "update_available": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "update_available",
+          "version"
+        ]
       },
       "RemovePasswordDocumentsRequest": {
         "type": "object",
@@ -16197,6 +17472,14 @@
           "result",
           "task_id"
         ]
+      },
+      "ResultEnum": {
+        "enum": [
+          "OK",
+          "skipped"
+        ],
+        "type": "string",
+        "description": "* `OK` - OK\n* `skipped` - skipped"
       },
       "RotateDocumentsRequest": {
         "type": "object",
@@ -16350,6 +17633,105 @@
         },
         "required": [
           "task_type"
+        ]
+      },
+      "RunZoneOcrDocumentsRequest": {
+        "type": "object",
+        "properties": {
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "writeOnly": true
+          },
+          "all": {
+            "type": "boolean",
+            "writeOnly": true,
+            "default": false
+          },
+          "filters": {
+            "type": "object",
+            "additionalProperties": {},
+            "writeOnly": true
+          },
+          "excluded_documents": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "writeOnly": true
+          },
+          "template": {
+            "type": "integer",
+            "nullable": true
+          },
+          "from_webui": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "RunZoneOcrDocumentsResult": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "string"
+          },
+          "task_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "result",
+          "task_id"
+        ]
+      },
+      "RunZoneOcrRequest": {
+        "type": "object",
+        "properties": {
+          "template": {
+            "type": "integer",
+            "nullable": true
+          },
+          "from_webui": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "RunZoneOcrResponse": {
+        "type": "object",
+        "description": "The response of queueing zone OCR on one document.",
+        "properties": {
+          "result": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResultEnum"
+              }
+            ],
+            "readOnly": true,
+            "description": "OK when the run was queued, skipped when it was not.\n\n* `OK` - OK\n* `skipped` - skipped"
+          },
+          "task_id": {
+            "type": "string",
+            "readOnly": true,
+            "description": "The queued task. Absent when the run was skipped."
+          },
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReasonEnum"
+              }
+            ],
+            "readOnly": true,
+            "description": "Present only when the run was skipped.\n\n* `no_template` - no_template"
+          }
+        },
+        "required": [
+          "reason",
+          "result",
+          "task_id"
         ]
       },
       "SanityCheck": {
@@ -16955,6 +18337,21 @@
           "provider"
         ]
       },
+      "SocialAccountProvider": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "login_url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "login_url",
+          "name"
+        ]
+      },
       "SocialAccountRequest": {
         "type": "object",
         "properties": {
@@ -16977,6 +18374,67 @@
         ],
         "type": "integer",
         "description": "* `1` - Consume Folder\n* `2` - Api Upload\n* `3` - Mail Fetch\n* `4` - Web UI"
+      },
+      "Statistics": {
+        "type": "object",
+        "properties": {
+          "documents_total": {
+            "type": "integer"
+          },
+          "documents_inbox": {
+            "type": "integer",
+            "nullable": true
+          },
+          "inbox_tag": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The first inbox tag, kept for backwards compatibility"
+          },
+          "inbox_tags": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "nullable": true
+          },
+          "document_file_type_counts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MimeTypeCount"
+            }
+          },
+          "character_count": {
+            "type": "integer"
+          },
+          "tag_count": {
+            "type": "integer"
+          },
+          "correspondent_count": {
+            "type": "integer"
+          },
+          "document_type_count": {
+            "type": "integer"
+          },
+          "storage_path_count": {
+            "type": "integer"
+          },
+          "current_asn": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "character_count",
+          "correspondent_count",
+          "current_asn",
+          "document_file_type_counts",
+          "document_type_count",
+          "documents_inbox",
+          "documents_total",
+          "inbox_tag",
+          "inbox_tags",
+          "storage_path_count",
+          "tag_count"
+        ]
       },
       "Storage": {
         "type": "object",
@@ -17359,6 +18817,16 @@
           "name"
         ]
       },
+      "TargetEnum": {
+        "enum": [
+          "custom_field",
+          "title",
+          "asn",
+          "created"
+        ],
+        "type": "string",
+        "description": "* `custom_field` - Custom field\n* `title` - Title\n* `asn` - Archive serial number\n* `created` - Date created"
+      },
       "TaskSerializerV10": {
         "type": "object",
         "description": "Task serializer for API v10+ using new field names.",
@@ -17657,6 +19125,60 @@
           "total_count"
         ]
       },
+      "TotpActivation": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "recovery_codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "description": "Only returned when the code was valid"
+          }
+        },
+        "required": [
+          "recovery_codes",
+          "success"
+        ]
+      },
+      "TotpSetup": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "qr_svg": {
+            "type": "string",
+            "description": "QR code as an SVG"
+          },
+          "secret": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "qr_svg",
+          "secret",
+          "url"
+        ]
+      },
+      "TransformEnum": {
+        "enum": [
+          "none",
+          "strip",
+          "uppercase",
+          "lowercase",
+          "numeric",
+          "strip_punctuation",
+          "date",
+          "qr_code"
+        ],
+        "type": "string",
+        "description": "* `none` - None\n* `strip` - Strip whitespace\n* `uppercase` - Uppercase\n* `lowercase` - Lowercase\n* `numeric` - Numeric only\n* `strip_punctuation` - Remove leading/trailing punctuation\n* `date` - Parse date\n* `qr_code` - Read QR/barcode"
+      },
       "TrashActionEnum": {
         "enum": [
           "restore",
@@ -17664,6 +19186,24 @@
         ],
         "type": "string",
         "description": "* `restore` - restore\n* `empty` - empty"
+      },
+      "TrashActionResult": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "string"
+          },
+          "doc_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "doc_ids",
+          "result"
+        ]
       },
       "TrashRequest": {
         "type": "object",

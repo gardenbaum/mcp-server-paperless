@@ -2,7 +2,7 @@
 
 Adapter tests build their httpx2 client on `SchemaGuardedTransport(handler)`. Each request the
 adapter sends and each response the handler returns is validated with openapi-core against
-docs/vendor/paperless/openapi.json (Paperless 3.5.1); any mismatch raises `SchemaViolationError`,
+docs/vendor/paperless/openapi.json (Paperless 3.6.1); any mismatch raises `SchemaViolationError`,
 which fails the test. On top of what openapi-core checks, query parameters the operation does not
 declare are rejected, so a misspelt filter cannot pass silently.
 
@@ -107,6 +107,11 @@ FORM_REQUESTS: Mapping[tuple[str, str], str] = {
 # reason. Their bodies are not checked; the live contract suite (tests/contract) checks the
 # adapter against the real ones instead.
 WRONG_RESPONSE_SCHEMAS: Mapping[tuple[str, str, int], str] = {
+    ("GET", "/api/trash/", 200): (
+        "3.6.1 documents the trash as a document list that requires `permissions` and an integer "
+        "`root_document`; it answers without `permissions` and with `root_document` null for a "
+        "root (probed live, PLMCP-123)"
+    ),
     ("DELETE", "/api/documents/{id}/versions/{version_id}/", 200): (
         "3.5.1 answers {result, current_version_id}; the schema documents 204 without a body "
         "(PLMCP-24)"
