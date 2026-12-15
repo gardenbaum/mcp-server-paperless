@@ -138,13 +138,10 @@ to the [MCP Registry](https://registry.modelcontextprotocol.io) by GitHub OIDC; 
 through `glama.json`. Check a changed `server.json` with `mcp-publisher validate`.
 
 The plugin in `plugin/` pins the release it runs, because the Claude directory refuses an unpinned
-`uvx`. After PyPI serves a release, tick it in Renovate's Dependency Dashboard issue under "Pending
-Approval": as observed in November 2026 (issue #9) the bot opens no pull request before that.
-Renovate then raises `version` and the `mcp-server-paperless==` pin in both
-`plugin/.claude-plugin/plugin.json` and `plugin/.cursor-plugin/plugin.json` in one pull request (a
-test keeps the four in step and applies the regexes of `renovate.json` to them; it does not run
-Renovate). Only plain versions (`1.2.3`) are proposed. Review and merge the pull request yourself:
-the bot automerges by its own configuration, and `renovate.json` switches that off for this package.
+`uvx`. After PyPI serves a release, raise `version` and the `mcp-server-paperless==` pin in both
+`plugin/.claude-plugin/plugin.json` and `plugin/.cursor-plugin/plugin.json` by hand, in one pull
+request (a test keeps the four in step). Dependabot cannot write them and no bot does it since
+decision-117. Use plain versions only (`1.2.3`).
 Until then plugin users stay on the release before. A test fails for a setting the plugin neither
 offers nor leaves out for a reason. One that the pinned release does not know yet is listed with that
 pin in `TOO_NEW` (`tests/quality/test_plugin.py`): offered too early it would do nothing. Raising the

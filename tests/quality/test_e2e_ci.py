@@ -308,7 +308,7 @@ def test_a_changed_stdio_test_runs_only_the_stdio_test() -> None:
         "docs/vendor/paperless/openapi.json",
         "docs/vendor/fastmcp/index.md",
         "mutation-equivalents.toml",
-        "renovate.json",
+        ".github/tools/requirements.txt",
         ".python-version",
         "LICENSE",
         "docs/../src/mcp_server_paperless/server.py",

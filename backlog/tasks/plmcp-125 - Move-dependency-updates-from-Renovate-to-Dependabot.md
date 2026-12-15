@@ -1,0 +1,52 @@
+---
+id: PLMCP-125
+title: Move dependency updates from Renovate to Dependabot
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-15T20:09:19Z'
+updated_date: '2026-12-15T20:15:25Z'
+labels: []
+dependencies: []
+ordinal: 116000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+The owner decided on 2026-12-15 to drop Renovate in all of his repositories: the central Renovate setup is archived and the workflow added by #205 needs an app client id and a private key that were never set here, so no dependency update has run since 2026-11-24. Dependabot needs no secret. Renovate did three things Dependabot cannot: it read the just version from a comment-annotated workflow variable, it raised the plugin manifests' version and pin after a release, and decision-28 (carried to decision-40) requires a Renovate comment above each pinned base image. Tests in tests/quality guard the Renovate configuration and that comment; they change with it, deliberately.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Dependabot version updates cover every pinned dependency Renovate covered: uv, GitHub Actions, the Dockerfiles, the E2E compose files, pre-commit and the just version the workflows install
+- [ ] #2 renovate.json, the Renovate workflow and every renovate comment are gone from the maintained files
+- [ ] #3 A new decision supersedes decision-40 for the Renovate comment of the digest pins; digest pins themselves stay enforced
+- [ ] #4 Raising the plugin manifests after a release is documented as a manual step, and the tests still keep version and pin equal
+- [ ] #5 Tests guard the new configuration; removed and changed gates are named in the task notes, the commit message and the PR
+- [ ] #6 docs/development.md and the design document describe Dependabot
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 Tests written first (red, then green) at every test level the change touches
+- [ ] #2 just check passes locally and all required CI checks are green on the PR
+- [ ] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
+- [ ] #4 Merged to main through the task's own pull request
+<!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Tests first in tests/quality/test_dependency_updates.py (red): Dependabot covers uv, github-actions, docker (/ and /docs/demo), docker-compose (/tests/e2e), pre-commit and pip (/.github/tools); no Renovate file or comment is left; every workflow installs just through the constraints file.
+2. Add .github/dependabot.yml and .github/tools/requirements.txt; workflows install just with --constraints; delete renovate.json and the Renovate workflow; remove the renovate comments.
+3. Gates that change: test_container drops the Renovate-comment assertion (digest pin stays) under a new decision superseding decision-40; the four Renovate tests of test_plugin.py go with the configuration they guarded.
+4. Docs: development.md (manual plugin pin), doc-1 through the CLI.
+5. just check, PR, merge when the required checks are green.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Gates changed, deliberately (decision-117, which supersedes decision-40): (1) tests/quality/test_container.py no longer requires a '# renovate: datasource=docker' comment above each base image; the digest pin itself is still required. (2) The four Renovate tests of tests/quality/test_plugin.py (rule not switched off, no automerge for a release, PyPI datasource, version and pin raised together) are removed with renovate.json; the tests that keep version and pin of both manifests equal stay. (3) New: tests/quality/test_dependency_updates.py guards the Dependabot configuration. No reviewer subagent ran; the Codex review on the PR is the independent review. Raising the plugin manifests after a release is now a manual step.
+<!-- SECTION:NOTES:END -->

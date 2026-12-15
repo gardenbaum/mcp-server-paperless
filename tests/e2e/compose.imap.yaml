@@ -2,7 +2,6 @@
 # name signs in with the one password and gets a mailbox of its own.
 services:
   imap:
-    # renovate: datasource=docker depName=dovecot/dovecot
     image: dovecot/dovecot:2.4.5@sha256:a2e908c9a93698f3923104ea5be7f4beacde9586242aff5d8059599d0042c62a
     ports:
       - "127.0.0.1:${PAPERLESS_E2E_IMAP_PORT:-8018}:31143"

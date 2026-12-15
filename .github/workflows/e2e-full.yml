@@ -14,10 +14,6 @@ concurrency:
   group: e2e-full-${{ github.ref }}
   cancel-in-progress: false
 
-env:
-  # renovate: datasource=pypi depName=rust-just
-  RUST_JUST_VERSION: "1.59.0"
-
 jobs:
   # The matrix must list every shard 1..SHARDS of scripts/e2e_ci.py (tests/quality checks it).
   e2e-shard:
@@ -40,7 +36,7 @@ jobs:
           enable-cache: true
 
       - name: Install just
-        run: uv tool install "rust-just==${RUST_JUST_VERSION}"
+        run: uv tool install rust-just --constraints .github/tools/requirements.txt
 
       - name: Sync dependencies
         run: uv sync --locked
@@ -76,7 +72,7 @@ jobs:
           enable-cache: true
 
       - name: Install just
-        run: uv tool install "rust-just==${RUST_JUST_VERSION}"
+        run: uv tool install rust-just --constraints .github/tools/requirements.txt
 
       - name: Sync dependencies
         run: uv sync --locked
@@ -106,7 +102,7 @@ jobs:
           enable-cache: true
 
       - name: Install just
-        run: uv tool install "rust-just==${RUST_JUST_VERSION}"
+        run: uv tool install rust-just --constraints .github/tools/requirements.txt
 
       - name: Sync dependencies
         run: uv sync --locked
@@ -136,7 +132,7 @@ jobs:
           enable-cache: true
 
       - name: Install just
-        run: uv tool install "rust-just==${RUST_JUST_VERSION}"
+        run: uv tool install rust-just --constraints .github/tools/requirements.txt
 
       - name: Sync dependencies
         run: uv sync --locked
@@ -166,7 +162,7 @@ jobs:
           enable-cache: true
 
       - name: Install just
-        run: uv tool install "rust-just==${RUST_JUST_VERSION}"
+        run: uv tool install rust-just --constraints .github/tools/requirements.txt
 
       - name: Sync dependencies
         run: uv sync --locked
