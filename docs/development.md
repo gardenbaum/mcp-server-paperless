@@ -138,10 +138,14 @@ to the [MCP Registry](https://registry.modelcontextprotocol.io) by GitHub OIDC; 
 through `glama.json`. Check a changed `server.json` with `mcp-publisher validate`.
 
 The plugin in `plugin/` pins the release it runs, because the Claude directory refuses an unpinned
-`uvx`. After PyPI serves a release, raise `version` and the `mcp-server-paperless==` pin in both
-`plugin/.claude-plugin/plugin.json` and `plugin/.cursor-plugin/plugin.json` by hand, in one pull
-request (a test keeps the four in step). Dependabot cannot write them and no bot does it since
-decision-117. Use plain versions only (`1.2.3`).
+`uvx`. The same tag also runs `plugin-pin.yml` (decision-117): once PyPI serves a plain release (`1.2.3`,
+no pre-release), it raises `version` and the `mcp-server-paperless==` pin in both
+`plugin/.claude-plugin/plugin.json` and `plugin/.cursor-plugin/plugin.json` with
+`scripts/plugin_pin.py`, pushes the branch `plugin-pin/v1.2.3`, opens the pull request and starts
+CI for it (a test keeps the four values in step). Review and merge the pull request yourself:
+nothing merges by itself. Opening it needs the repository setting "Allow GitHub Actions to create
+and approve pull requests" (Settings, Actions, General); without it the job fails after the push
+and prints the link that opens the pull request. By hand: `just plugin-pin 1.2.3`.
 Until then plugin users stay on the release before. A test fails for a setting the plugin neither
 offers nor leaves out for a reason. One that the pinned release does not know yet is listed with that
 pin in `TOO_NEW` (`tests/quality/test_plugin.py`): offered too early it would do nothing. Raising the

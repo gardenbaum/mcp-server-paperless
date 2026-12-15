@@ -86,6 +86,11 @@ backlog-install:
 backlog-update: backlog-install
     uv run python scripts/backlog_instructions.py refresh CLAUDE.md AGENTS.md
 
+# Raise the release the plugin runs: version and pin of both plugin manifests (decision-117). The
+# workflow plugin-pin.yml does this after a release; by hand, e.g. `just plugin-pin 1.2.3`.
+plugin-pin version:
+    uv run python scripts/plugin_pin.py raise "{{version}}"
+
 # Write docs/tools.md, the tool reference, from the tool surface (a test fails when it is stale).
 docs-tools:
     uv run pytest tests/tools/test_tools_doc.py --write-docs --no-cov -q
