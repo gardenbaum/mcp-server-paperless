@@ -1,11 +1,11 @@
 ---
 id: PLMCP-123
 title: Move the reference and minimum release to paperless-ngx 3.6.1
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-15T09:43:55Z'
-updated_date: '2026-12-15T10:13:14Z'
+updated_date: '2026-12-15T12:58:37Z'
 labels: []
 dependencies: []
 priority: high
@@ -21,19 +21,19 @@ Paperless-ngx 3.6.0/3.6.1 broke the weekly e2e-latest run (GitHub issue 206; run
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A new decision supersedes decision-43 and names 3.6.1 as reference and minimum
-- [ ] #2 justfile, E2E compose image (tag and digest), vendored docs, E2E helpers and docs name 3.6.1; MINIMUM_RELEASE is 3.6.1
-- [ ] #3 add_note finds the new note on 3.6.1 even when the POST answer lacks it (fake models 3.6.1)
-- [ ] #4 Raw calls to an unknown path or a path without its trailing slash are NotFound on 3.6.1, in fake and live contract tests
-- [ ] #5 A blank action_parameter is accepted by the fake as by 3.6.1
-- [ ] #6 e2e-latest on 3.6.1 passes on the PR branch
+- [x] #1 A new decision supersedes decision-43 and names 3.6.1 as reference and minimum
+- [x] #2 justfile, E2E compose image (tag and digest), vendored docs, E2E helpers and docs name 3.6.1; MINIMUM_RELEASE is 3.6.1
+- [x] #3 add_note finds the new note on 3.6.1 even when the POST answer lacks it (fake models 3.6.1)
+- [x] #4 Raw calls to an unknown path or a path without its trailing slash are NotFound on 3.6.1, in fake and live contract tests
+- [x] #5 A blank action_parameter is accepted by the fake as by 3.6.1
+- [x] #6 e2e-latest on 3.6.1 passes on the PR branch
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Tests written first (red, then green) at every test level the change touches
+- [x] #1 Tests written first (red, then green) at every test level the change touches
 - [ ] #2 just check passes locally and all required CI checks are green on the PR
-- [ ] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
+- [x] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
 - [ ] #4 Merged to main through the task's own pull request
 <!-- DOD:END -->
 
@@ -59,4 +59,14 @@ Probed on a local 3.6.1 stack and in e2e-latest run 49507421251 (3.6.1, main): t
 - e2e test_bulk_limits: the limit now begins after the second document's notes are read, because the first note POST is followed by a read.
 Deliberate decision change: decision-116 supersedes decision-43 (owner, 2026-12-15, decision card).
 Follow-up: tools for OCR templates, zone OCR and release notes (new in 3.6) are not part of this task.
+
+check (3.15) failed after the runner moved to CPython 3.15.3: the first ctypes callback in a child with RLIMIT_NOFILE 0 raised MemoryError (pypdfium2 save). The worker now makes one callback before the guard. Fixed in this PR on the owner's decision card choice (2026-12-15). Note: the task file change is not yet committed; commit with finalization.
+
+Evidence: e2e-latest on 3.6.1 passed on all 10 shards on the branch (head 7dfe646); every later commit is test, docs or the rendering fix. Required checks check (3.14), check (3.15) and audit are green on 9a71ce3. DoD 2 stays unchecked: the full local just check was last run before the final fixes (7 failures, all fixed since); CI ran the same recipes green. DoD 4 waits for the merge.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+paperless-ngx 3.6.1 is the reference and minimum release (decision-116 supersedes decision-43). Fixed the three 3.6 behaviour changes: add_note reads the notes again because the POST answers the old list, raw 404s replace redirects (with a trailing-slash hint), and a blank mail rule action_parameter is accepted. The schema guard follows the 3.6.1 schema, the new 3.6 endpoints are open under PLMCP-124, and a CPython 3.15.3 MemoryError in the locked-down rendering child is fixed by creating one ctypes callback before the lockdown. Verified by the full live suite on 3.6.1 and green required checks.
+<!-- SECTION:FINAL_SUMMARY:END -->
