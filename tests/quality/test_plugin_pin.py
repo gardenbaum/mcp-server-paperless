@@ -65,6 +65,7 @@ if ! gh pr create --base main --head "$BRANCH" --title "$title" --body "$body"; 
   exit 1
 fi
 gh workflow run ci.yml --ref "$BRANCH"
+gh pr merge "$BRANCH" --auto --squash
 """
 
 pytestmark = pytest.mark.decision("decision-117")
@@ -275,6 +276,17 @@ def test_only_the_push_and_the_pull_request_step_have_the_token() -> None:
             assert env["GH_TOKEN"] == "${{ github.token }}"
         # No expression is pasted into a script: every value arrives through the environment.
         assert "${{" not in str(step.get("run", ""))
+
+
+def test_the_pull_request_merges_only_through_auto_merge_after_the_required_checks() -> None:
+    """Never a direct merge: `--auto` leaves it to the branch protection of main."""
+    merging = [line for script in scripts() for line in script.splitlines() if "merge" in line]
+
+    assert merging == [
+        'git merge-base --is-ancestor "$TAGGED_SHA" origin/main',
+        'gh pr merge "$BRANCH" --auto --squash',
+    ]
+    assert "--admin" not in WORKFLOW.read_text(encoding="utf-8")
 
 
 def test_ci_can_be_started_for_the_branch_the_workflow_pushes() -> None:

@@ -3,8 +3,9 @@ name: Plugin pin
 # After a release, opens the pull request that raises the release the plugin runs: `version` and
 # the `mcp-server-paperless==` pin of both plugin manifests (decision-117). Runs on every version
 # tag, beside pypi.yml and registry.yml, and does nothing for a tag that is no plain release
-# (v1.2.3): a pre-release reaches no plugin user. Never a required check. Nothing merges by itself:
-# the owner reviews and merges the pull request.
+# (v1.2.3): a pre-release reaches no plugin user. Never a required check. The pull request merges
+# by itself (owner, 2026-12-15) through GitHub's auto-merge, so only once the required checks of
+# main passed on it and every review conversation is resolved; a failed check leaves it open.
 #
 # A pull request opened with the workflow token starts no workflow, so the last step starts ci.yml
 # for the branch; its checks land on the same commit. Opening the pull request needs the repository
@@ -28,7 +29,7 @@ jobs:
     timeout-minutes: 25
     permissions:
       contents: write # push the branch
-      pull-requests: write # open the pull request
+      pull-requests: write # open the pull request and switch its auto-merge on
       actions: write # start ci.yml for the branch
     env:
       BRANCH: plugin-pin/${{ github.ref_name }}
@@ -101,7 +102,7 @@ jobs:
           git commit --all --message "chore(plugin): pin mcp-server-paperless $VERSION"
           git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"
 
-      - name: Open the pull request and start CI for it
+      - name: Open the pull request, start CI for it and let it merge once the checks passed
         if: steps.raise.outputs.changed == 'true'
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -116,3 +117,4 @@ jobs:
             exit 1
           fi
           gh workflow run ci.yml --ref "$BRANCH"
+          gh pr merge "$BRANCH" --auto --squash
