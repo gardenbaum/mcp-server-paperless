@@ -1,11 +1,11 @@
 ---
 id: PLMCP-124
 title: Cover the OCR templates, zone OCR and release notes endpoints of 3.6
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-15T10:56:50Z'
-updated_date: '2026-12-15T20:31:48Z'
+updated_date: '2026-12-15T21:09:23Z'
 labels: []
 dependencies:
   - PLMCP-123
@@ -22,16 +22,16 @@ paperless-ngx 3.6.0 added OCR templates (/api/ocr_templates/ with CRUD, test-zon
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The owner decided which of the new endpoints get tools and which are excluded
-- [ ] #2 Every new endpoint is covered by a tool or is an owner-approved exclusion in docs/api-coverage.toml
+- [x] #1 The owner decided which of the new endpoints get tools and which are excluded
+- [x] #2 Every new endpoint is covered by a tool or is an owner-approved exclusion in docs/api-coverage.toml
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Tests written first (red, then green) at every test level the change touches
-- [ ] #2 just check passes locally and all required CI checks are green on the PR
-- [ ] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
-- [ ] #4 Merged to main through the task's own pull request
+- [x] #1 Tests written first (red, then green) at every test level the change touches
+- [x] #2 just check passes locally and all required CI checks are green on the PR
+- [x] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
+- [x] #4 Merged to main through the task's own pull request
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -55,3 +55,9 @@ The E2E tests in tests/e2e/test_ocr.py run on GitHub before the release (e2e-ful
 
 2026-12-15 independent review: no Critical or Important findings. Fixed: run_zone_ocr idempotent_hint false (like reprocess_documents); test_zone docstring names Validation for an unknown document. Deferred (minor, no test depends on them): sample_document cannot be reset to null by update_ocr_template; combine_formats keys custom_field_<id> are passed as given; the fake treats fuzzy matching like literal, checks only the year of a date format, and answers 403 for a hidden document in a single zone OCR run; duplicate zone names are compared case-sensitively as in the fake.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+New opt-in toolset ocr with seven tools (list/get/create/update/delete_ocr_template, test_ocr_zone, run_zone_ocr) covers the OCR templates and zone OCR endpoints of paperless-ngx 3.6; PUT of a template, the page image and the release notes, and some list and selection fields, are owner-approved exclusions (decision-117). No API operation is open any more. Verified: test-first commits, local lint/types/imports/secrets/deps green and 100 % diff coverage, independent review (no Critical or Important findings; two minors fixed, the rest deferred in the notes), Codex review without findings, all required CI checks green on PR 208 (squash 52b04db). Risk: the live contract and E2E tests of the toolset run only in e2e-full.yml before the next release.
+<!-- SECTION:FINAL_SUMMARY:END -->
