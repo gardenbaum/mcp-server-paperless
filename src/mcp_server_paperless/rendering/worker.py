@@ -864,6 +864,9 @@ def main(stdin: BinaryIO, stdout: BinaryIO, guard: Callable[[int, float], None])
     # their modules later.
     _ = Image.init()
     _ = Image.new("LAB", (1, 1)).convert("RGB")
+    # One callback now: pypdfium2 saves through ctypes callbacks, and on CPython 3.15.3 the first
+    # one fails with MemoryError in a child that may open nothing; later ones reuse its memory.
+    _ = ctypes.CFUNCTYPE(ctypes.c_int)(int)
     job = Job.model_validate_json(stdin.readline())
     work = _work(job, started, announce)
     try:
