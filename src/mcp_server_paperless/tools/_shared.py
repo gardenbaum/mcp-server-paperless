@@ -65,6 +65,7 @@ if TYPE_CHECKING:
     from mcp_server_paperless.services.mail import MailService
     from mcp_server_paperless.services.mail_explanation import MailExplanations
     from mcp_server_paperless.services.notes import NoteService
+    from mcp_server_paperless.services.ocr import OcrService
     from mcp_server_paperless.services.pages import PageService
     from mcp_server_paperless.services.pdf import PdfService
     from mcp_server_paperless.services.pdf_insert import PageInserter
@@ -107,6 +108,7 @@ TOOLSETS: Final = frozenset(
         "workflows",
         "admin",
         "tasks",
+        "ocr",
     }
 )
 
@@ -127,6 +129,7 @@ TOOLSET_SUMMARIES: Final[Mapping[str, str]] = {
     "workflows": "workflows",
     "admin": "users, groups, settings, logs",
     "tasks": "background tasks",
+    "ocr": "OCR templates, zone OCR",
 }
 
 # What the prompts, the server instructions and every core tool and resource that can return such
@@ -261,6 +264,13 @@ TOOL_TOOLSETS: Final[Mapping[str, str]] = {
     "get_system_report": "tasks",
     "acknowledge_tasks": "tasks",
     "run_task": "tasks",
+    "list_ocr_templates": "ocr",
+    "get_ocr_template": "ocr",
+    "create_ocr_template": "ocr",
+    "update_ocr_template": "ocr",
+    "delete_ocr_template": "ocr",
+    "test_ocr_zone": "ocr",
+    "run_zone_ocr": "ocr",
 }
 
 # Tools that exist only over stdio with upload directories (decision-50): beside the table above,
@@ -1097,6 +1107,59 @@ ANNOTATIONS: Final[Mapping[str, ToolAnnotations]] = {
         idempotent_hint=False,
         open_world_hint=True,
     ),
+    "list_ocr_templates": ToolAnnotations(
+        title="List OCR templates",
+        read_only_hint=True,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
+    "get_ocr_template": ToolAnnotations(
+        title="Get OCR template",
+        read_only_hint=True,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
+    # Adds a template and removes nothing; every call adds another one.
+    "create_ocr_template": ToolAnnotations(
+        title="Create OCR template",
+        read_only_hint=False,
+        destructive_hint=False,
+        idempotent_hint=False,
+        open_world_hint=False,
+    ),
+    # Not destructive (decision-6): it changes only what is named; new zones replace the old ones
+    # because the caller passes the whole list, as rules of a saved view do.
+    "update_ocr_template": ToolAnnotations(
+        title="Update OCR template",
+        read_only_hint=False,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
+    # Destructive (decision-6): a template has no trash. No document is touched.
+    "delete_ocr_template": ToolAnnotations(
+        title="Delete OCR template",
+        read_only_hint=False,
+        destructive_hint=True,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
+    # Paperless reads the zone and writes nothing, although the request is a POST.
+    "test_ocr_zone": ToolAnnotations(
+        title="Test OCR zone",
+        read_only_hint=True,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
+    # Destructive (decision-6): the values read overwrite document fields, which keep no earlier
+    # value but in the history; so it needs confirm. Running it again writes the same values.
+    "run_zone_ocr": ToolAnnotations(
+        title="Run zone OCR",
+        read_only_hint=False,
+        destructive_hint=True,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
 }
 
 # The two tools where the server may save what they read (decision-45): registered instead of their
@@ -1286,6 +1349,7 @@ class Services:
     system: SystemAdmin
     reports: SystemReportService
     task_lists: TaskListService
+    ocr: OcrService
     raw: RawApiService
 
 

@@ -31,6 +31,7 @@ from mcp_server_paperless.paperless.documents import (
 )
 from mcp_server_paperless.paperless.instance import PaperlessInstanceReader
 from mcp_server_paperless.paperless.mail import PaperlessMailReader, PaperlessMailWriter
+from mcp_server_paperless.paperless.ocr import PaperlessOcrReader, PaperlessOcrWriter
 from mcp_server_paperless.paperless.pdf import PaperlessPdfWriter
 from mcp_server_paperless.paperless.permissions import (
     PaperlessPermissionReader,
@@ -75,6 +76,7 @@ from mcp_server_paperless.services.lookups import Lookups
 from mcp_server_paperless.services.mail import MailService
 from mcp_server_paperless.services.mail_explanation import MailExplanations
 from mcp_server_paperless.services.notes import NoteService
+from mcp_server_paperless.services.ocr import OcrService
 from mcp_server_paperless.services.pages import PageService
 from mcp_server_paperless.services.pdf import PdfService
 from mcp_server_paperless.services.pdf_insert import PageInserter
@@ -113,6 +115,7 @@ from mcp_server_paperless.tools import (
     downloads,
     downloads_stdio,
     mail,
+    ocr,
     pdf,
     permissions,
     prompts,
@@ -174,6 +177,8 @@ if TYPE_CHECKING:
         InstanceReader,
         MailReader,
         MailWriter,
+        OcrReader,
+        OcrWriter,
         PdfWriter,
         PermissionReader,
         PermissionWriter,
@@ -287,6 +292,7 @@ CATALOGUE: Final = Catalogue(
         mail.provider,
         admin.provider,
         tasks_toolset.provider,
+        ocr.provider,
         raw.provider,
         prompts.provider,
         workflows.provider,
@@ -343,6 +349,8 @@ class Ports:
     reports: SystemReportReader
     task_lists: TaskListReader
     task_list_writes: TaskListWriter
+    ocr: OcrReader
+    ocr_writes: OcrWriter
 
 
 def paperless_ports(client: PaperlessClient) -> Ports:
@@ -377,6 +385,8 @@ def paperless_ports(client: PaperlessClient) -> Ports:
         reports=PaperlessInstanceReader(client),
         task_lists=PaperlessTaskListReader(client),
         task_list_writes=PaperlessTaskListWriter(client),
+        ocr=PaperlessOcrReader(client),
+        ocr_writes=PaperlessOcrWriter(client),
     )
 
 
@@ -651,6 +661,7 @@ def create_server(  # noqa: PLR0913 -- one keyword per seam, all defaulted
                 task_lists=TaskListService(
                     adapters.task_lists, adapters.task_list_writes, taxonomy
                 ),
+                ocr=OcrService(adapters.ocr, adapters.ocr_writes, taxonomy),
                 uploads=uploading,
                 upload_batches=BatchUploadService(
                     uploading,

@@ -2,7 +2,7 @@
 
 <!-- Generated from the tool surface by `just docs-tools`. Do not edit by hand. -->
 
-111 tools in 14 toolsets, and 4 prompts. The toolsets `core` and `ai` are offered by
+118 tools in 15 toolsets, and 4 prompts. The toolsets `core` and `ai` are offered by
 default; the others are switched on with
 [`PAPERLESS_MCP_TOOLSETS`](configuration.md#toolsets), which also says what each toolset is for.
 
@@ -94,6 +94,18 @@ it would do. **dry run** marks a tool that can preview its effect first.
 | `get_processed_mail` | read | Read one mail Paperless handled, with its whole error. |
 | `explain_mail_import` | read | Explain why a mail was not imported, from settings, processed mail, tasks and logs. |
 | `delete_processed_mail` | destructive, confirm, dry run | Delete records of processed mail, so that Paperless can fetch those mails again. |
+
+## `ocr`
+
+| Tool | Kind | What it does |
+|---|---|---|
+| `list_ocr_templates` | read | List the OCR templates the current user may see, by name, with their number of zones. |
+| `get_ocr_template` | read | Read one OCR template with its matching rule, source size and zones. |
+| `create_ocr_template` | write | Create an OCR template: zones whose text zone OCR writes into document fields. |
+| `update_ocr_template` | write | Change an OCR template; only the settings you name change. |
+| `delete_ocr_template` | destructive, confirm | Delete an OCR template for good: it has no trash. |
+| `test_ocr_zone` | read | Read one zone on a document and show what zone OCR would write; nothing changes. |
+| `run_zone_ocr` | destructive, confirm | Run zone OCR on documents in the background: zone values overwrite the fields they target. |
 
 ## `pdf`
 

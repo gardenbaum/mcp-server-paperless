@@ -515,6 +515,23 @@ attached within the download limit, in parts, or saved (see
   are for staff users.
 - Log lines come without the user name and password of the URLs in them (`note` says so).
 
+### `ocr`
+
+Off by default. OCR templates of paperless-ngx 3.6: rectangles (zones) on the pages of the
+documents a template matches, whose text zone OCR writes into the title, the ASN, the created date
+or a custom field. `list_ocr_templates` and `get_ocr_template` read them, `create_ocr_template`,
+`update_ocr_template` and `delete_ocr_template` change them, `test_ocr_zone` shows what a zone
+reads on a document without changing it, and `run_zone_ocr` runs zone OCR in the background
+(decision-117).
+
+- A zone's x, y, width and height are pixels of an image `source_width` by `source_height`, for
+  example a page `get_document_pages` returned; Paperless scales them to the page it reads.
+- `update_ocr_template` with `zones` replaces all zones of the template.
+- `delete_ocr_template` and `run_zone_ocr` need `confirm`: a template has no trash, and zone OCR
+  overwrites the fields its zones target.
+- Templates are drawn more easily in the web UI, which shows the page under the zones; the page
+  image it uses and the in-app release notes of Paperless have no tool.
+
 ### `tasks`
 
 Off by default. The background tasks of Paperless: uploads, mail fetches, sanity checks, classifier

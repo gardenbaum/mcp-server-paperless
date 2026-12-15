@@ -68,6 +68,13 @@ if TYPE_CHECKING:
         ProcessedOrdering,
         ProcessedStatus,
     )
+    from mcp_server_paperless.domain.ocr import (
+        OcrTemplate,
+        OcrZone,
+        TemplateValues,
+        ZoneOcrStart,
+        ZoneTest,
+    )
     from mcp_server_paperless.domain.pdf import (
         CopiedFiles,
         FileOutput,
@@ -811,6 +818,87 @@ class ViewWriter(Protocol):
         Raises:
             NotFound: No such view, or the user may not see it.
             PermissionDenied: The user may not delete saved views, or this one.
+        """
+        ...
+
+
+class OcrReader(Protocol):
+    """OCR templates the current user may see, and what a zone reads (paperless-ngx 3.6)."""
+
+    async def list_ocr_templates(self) -> tuple[OcrTemplate, ...]:
+        """Every template the user may see, over all pages, by name.
+
+        Raises:
+            PermissionDenied: The user lacks the global ``view_ocrtemplate`` permission.
+        """
+        ...
+
+    async def get_ocr_template(self, template_id: int) -> OcrTemplate:
+        """One template.
+
+        Raises:
+            NotFound: No such template, or the user may not see it.
+            PermissionDenied: The user lacks the global ``view_ocrtemplate`` permission.
+        """
+        ...
+
+    async def test_ocr_zone(self, document_id: int, zone: OcrZone) -> ZoneTest:
+        """Read ``zone`` on the newest file of a document; nothing is written.
+
+        ``zone.source_width`` and ``zone.source_height`` are the size its pixels refer to.
+
+        Raises:
+            NotFound: No such document, the user may not see it, or its file is missing.
+            PermissionDenied: The user may not view OCR templates or documents.
+            Validation: Paperless rejected the zone.
+        """
+        ...
+
+
+class OcrWriter(Protocol):
+    """Changes to OCR templates, and zone OCR on documents."""
+
+    async def create_ocr_template(self, values: TemplateValues) -> OcrTemplate:
+        """A new template with the settings ``values`` sets, owned by the user.
+
+        Raises:
+            PermissionDenied: The user may not add OCR templates.
+            Validation: Paperless rejected a value (a missing name or source size, zone names
+                that repeat, a zone beyond the source size, an unsupported custom field).
+        """
+        ...
+
+    async def update_ocr_template(self, template_id: int, values: TemplateValues) -> OcrTemplate:
+        """Change the settings ``values`` sets; zones, if given, replace all zones.
+
+        Raises:
+            NotFound: No such template, or the user may not see it.
+            PermissionDenied: The user may not change OCR templates, or this one.
+            Validation: Paperless rejected a value.
+        """
+        ...
+
+    async def delete_ocr_template(self, template_id: int) -> None:
+        """Delete the template for good: it has no trash.
+
+        Raises:
+            NotFound: No such template, or the user may not see it.
+            PermissionDenied: The user may not delete OCR templates, or this one.
+        """
+        ...
+
+    async def run_zone_ocr(
+        self, document_ids: Sequence[int], template_id: int | None
+    ) -> ZoneOcrStart:
+        """Queue zone OCR on the documents, with one template or every one that matches.
+
+        One document is asked for on its own, so Paperless says when no template applies
+        (``skipped``); for several, one task runs over all of them.
+
+        Raises:
+            NotFound: A document does not exist, or its file is missing.
+            PermissionDenied: The user may not change a document.
+            Validation: An unknown template, or a document that does not exist (several).
         """
         ...
 
