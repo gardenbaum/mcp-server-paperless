@@ -75,6 +75,28 @@ async def test_error_statuses_become_domain_errors(status: int, error: type[Exce
         _ = await PaperlessRawReader(client).get("/api/tags/", {}, max_bytes=10)
 
 
+async def test_a_path_without_its_trailing_slash_that_is_not_found_says_so() -> None:
+    # 3.6.1 answers a JSON 404 for it, where 3.5.1 redirected (decision-116).
+    client, _ = streaming(lambda _: httpx2.Response(404, json={"detail": "Not found."}))
+
+    with pytest.raises(NotFound) as raised:
+        _ = await PaperlessRawReader(client).get("/api/tags", {}, max_bytes=10)
+
+    assert raised.value.describe() == (
+        "Paperless has no endpoint or object at /api/tags. Hint: API paths end with a trailing "
+        "slash; ask for an exact path such as /api/tags/."
+    )
+
+
+async def test_a_path_with_its_trailing_slash_that_is_not_found_keeps_the_usual_words() -> None:
+    client, _ = streaming(lambda _: httpx2.Response(404, json={"detail": "Not found."}))
+
+    with pytest.raises(NotFound) as raised:
+        _ = await PaperlessRawReader(client).get("/api/no_such_endpoint/", {}, max_bytes=10)
+
+    assert raised.value.hint is None or "trailing slash" not in raised.value.hint
+
+
 async def test_a_redirect_is_not_followed_and_does_not_reveal_its_target() -> None:
     seen: list[httpx2.Request] = []
 

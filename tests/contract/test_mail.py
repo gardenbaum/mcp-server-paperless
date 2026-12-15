@@ -837,17 +837,21 @@ async def test_a_page_beyond_the_last_one_of_the_processed_mail_is_not_found(
 
 
 @pytest.mark.contract(UPDATE_RULE)
-async def test_an_empty_action_parameter_is_refused_and_none_is_taken_when_the_action_stays(
+@pytest.mark.decision("decision-116")
+async def test_an_empty_or_null_action_parameter_is_taken_when_the_action_stays(
     backend: Backend, mail: Mail
 ) -> None:
-    """Probed on 3.4.2: "" is blank (400); null is accepted as long as the request has no action."""
+    """3.6.1 accepts "" as well as null (upstream 5ee2236be); 3.5.1 refused "" as blank."""
     account = await mail.account()
     made = await mail.rule(account.id, action="move", action_parameter="Done")
 
-    with pytest.raises(Validation, match="action_parameter"):
-        _ = await backend.admin.mail_writes.update_mail_rule(
-            made.id, MailRuleValues(action_parameter="")
-        )
+    blank = await backend.admin.mail_writes.update_mail_rule(
+        made.id, MailRuleValues(action_parameter="")
+    )
+    assert (blank.action, blank.action_parameter) == ("move", None)
+    _ = await backend.admin.mail_writes.update_mail_rule(
+        made.id, MailRuleValues(action_parameter="Done")
+    )
     emptied = await backend.admin.mail_writes.update_mail_rule(
         made.id, MailRuleValues(action_parameter=None)
     )

@@ -14,8 +14,9 @@ write guard), so `paperless.py` does not grow further.
   password); a host in `hosts` answers but rejects other logins (400 in Paperless); a host in
   `silent_hosts` accepts the connection and never answers; any other host is unreachable (500).
   `process_account` records the account in `fetches`; the fake fetches no mail.
-- Rule checks follow the serializer: `action` move or tag needs a non-blank `action_parameter`
-  in the same request (checked only when the request names an action), the account must exist
+- Rule checks follow the serializer: a blank `action_parameter` is accepted (3.6.1), but `action`
+  move or tag needs a non-blank `action_parameter` in the same request (checked only when the
+  request names an action), the account must exist
   and be one the user may change, `maximum_age` is at most 36500, names are unique per owner,
   and tags, correspondent, document type and owner must exist.
 """
@@ -245,7 +246,7 @@ def _rule(row: FakeMailRule, user: Viewer) -> MailRule:
         consumption_scope=row.consumption_scope,
         pdf_layout=row.pdf_layout,
         action=row.action,
-        action_parameter=row.action_parameter,
+        action_parameter=row.action_parameter or None,  # the adapter reads "" as none
         assign_title_from=row.assign_title_from,
         assign_tags=row.assign_tags,
         assign_correspondent_from=row.assign_correspondent_from,
@@ -522,8 +523,6 @@ def _check_numbers_and_action(values: MailRuleValues) -> None:
             reject("maximum_age", "Ensure this value is greater than or equal to 0.")
         if values.maximum_age > MAX_AGE:
             reject("maximum_age", "Maximum mail age is unreasonably large.")
-    if "action_parameter" in values.model_fields_set and values.action_parameter == "":
-        reject("action_parameter", "This field may not be blank.")
     if values.action in {"move", "tag"} and not values.action_parameter:
         message = "Paperless rejected the request: An action parameter is required."
         raise Validation(message)

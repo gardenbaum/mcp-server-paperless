@@ -640,11 +640,15 @@ async def test_the_last_lines_of_a_log_are_read(make_client: ClientFactory) -> N
 
 
 async def test_a_log_that_does_not_exist_is_not_found(make_client: ClientFactory) -> None:
+    # 3.6.1 answers 404 for a log whose file is not there yet, as for an unknown name; the schema
+    # enumerates the names, so the guard only lets a known one be sent.
     with pytest.raises(NotFound) as raised:
-        _ = await PaperlessAdminReader(make_client(Recording(not_found()))).get_log("nope", limit=5)
+        _ = await PaperlessAdminReader(make_client(Recording(not_found()))).get_log(
+            "celery", limit=5
+        )
 
     assert raised.value.describe() == (
-        "No log 'nope' exists. Hint: Call list_logs for the logs this instance has."
+        "No log 'celery' exists. Hint: Call list_logs for the logs this instance has."
     )
 
 

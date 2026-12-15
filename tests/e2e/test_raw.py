@@ -150,19 +150,19 @@ async def test_denied_and_hostile_paths_are_refused(stack: Stack, path: str, mes
             _ = await client.call_tool(TOOL, {"path": path})
 
 
-async def test_a_path_without_its_trailing_slash_is_a_redirect_that_is_not_followed(
+async def test_a_path_without_its_trailing_slash_is_not_found_and_names_the_slash(
     stack: Stack,
 ) -> None:
     async with connect(stack) as client:
-        with pytest.raises(ToolError, match="redirected"):
+        with pytest.raises(ToolError, match="trailing slash"):
             _ = await client.call_tool(TOOL, {"path": "/api/tags"})
 
 
-async def test_an_unknown_document_is_not_found_and_an_unknown_endpoint_redirects(
+async def test_an_unknown_document_and_an_unknown_endpoint_are_not_found(
     stack: Stack,
 ) -> None:
     async with connect(stack) as client:
         with pytest.raises(ToolError, match="does not exist"):
             _ = await client.call_tool(TOOL, {"path": "/api/documents/987654321/"})
-        with pytest.raises(ToolError, match="redirected"):
+        with pytest.raises(ToolError, match="does not exist"):
             _ = await client.call_tool(TOOL, {"path": "/api/no_such_endpoint/"})

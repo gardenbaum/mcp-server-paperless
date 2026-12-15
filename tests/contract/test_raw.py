@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 import pytest
 from pydantic import BaseModel
 
-from mcp_server_paperless.domain.errors import NotFound, PaperlessMcpError
+from mcp_server_paperless.domain.errors import NotFound
 
 if TYPE_CHECKING:
     from contract.conftest import Backend
@@ -71,8 +71,10 @@ async def test_a_file_comes_back_with_its_own_content_type(backend: Backend) -> 
 
 
 @pytest.mark.contract(GET)
-async def test_an_unknown_endpoint_is_a_redirect_that_is_not_followed(backend: Backend) -> None:
-    with pytest.raises(PaperlessMcpError, match="redirected"):
+@pytest.mark.decision("decision-116")
+async def test_an_unknown_endpoint_is_not_found(backend: Backend) -> None:
+    # 3.6.1 answers a JSON 404 where 3.5.1 redirected to its web app (upstream d1251aaef).
+    with pytest.raises(NotFound):
         _ = await backend.admin.raw.get("/api/no_such_endpoint/", {}, max_bytes=BIG)
 
 
@@ -83,11 +85,14 @@ async def test_an_unknown_document_is_not_found(backend: Backend) -> None:
 
 
 @pytest.mark.contract(GET)
-async def test_a_path_without_its_trailing_slash_is_a_redirect_that_is_not_followed(
+@pytest.mark.decision("decision-116")
+async def test_a_path_without_its_trailing_slash_is_not_found_and_the_hint_names_the_slash(
     backend: Backend,
 ) -> None:
-    with pytest.raises(PaperlessMcpError, match="redirected"):
+    with pytest.raises(NotFound) as raised:
         _ = await backend.admin.raw.get("/api/tags", {}, max_bytes=BIG)
+
+    assert "trailing slash" in (raised.value.hint or "")
 
 
 @pytest.mark.contract(GET)

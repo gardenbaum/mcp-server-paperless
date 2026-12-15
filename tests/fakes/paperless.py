@@ -1,6 +1,6 @@
 """FakePaperless: an in-memory Paperless that implements the domain ports (design 9.1).
 
-It behaves like 3.5.1, the reference and oldest supported release (decision-43).
+It behaves like 3.6.1, the reference and oldest supported release (decision-116).
 
 Services and tools are tested against it instead of mocks. The contract suite (tests/contract)
 runs the same tests against it and against the adapter on live Paperless, so it cannot drift.
@@ -14,7 +14,7 @@ runs the same tests against it and against the adapter on live Paperless, so it 
   tool that writes fails its own tests. tests/contract/test_coverage.py checks that every
   method of a `*Writer` port is decorated.
 
-Adding a port method: implement it here with Paperless 3.5.1's behaviour (read the view in the
+Adding a port method: implement it here with Paperless 3.6.1's behaviour (read the view in the
 Paperless source of the tag, not the docs alone), extend the state only as far as it needs, and
 write its contract tests.
 """
@@ -278,7 +278,7 @@ MAX_TITLE = 128
 # And of version labels.
 MAX_LABEL = 64
 
-VERSION = "3.5.1"
+VERSION = "3.6.1"
 API_VERSION = 10
 
 # A PDF that is taken but cannot be consumed (the live tests fail their tasks with it too).

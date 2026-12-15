@@ -629,7 +629,7 @@ async def test_a_request_is_recorded_with_the_port_method_that_sent_it(
 async def test_the_fields_of_a_json_body_are_recorded(make_client: ClientFactory) -> None:
     start = len(OBSERVED)
     writer = PaperlessTrashWriter(
-        make_client(lambda _: httpx2.Response(200, json={"result": "OK"}))
+        make_client(lambda _: httpx2.Response(200, json={"result": "OK", "doc_ids": [1]}))
     )
 
     await writer.restore_from_trash((1,))

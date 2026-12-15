@@ -100,7 +100,9 @@ async def test_update_documents_stops_and_names_what_was_not_changed(
 async def test_add_notes_stops_and_names_where_no_note_was_added(
     stack: Stack, documents: list[int]
 ) -> None:
-    limit = RateLimit(after=f"POST /api/documents/{documents[0]}/notes/")
+    # 3.6.1 answers a note POST without the new note, which is read afterwards (decision-116):
+    # the limit begins once the second document's notes were read, so its POST is refused.
+    limit = RateLimit(after=f"GET /api/documents/{documents[1]}/notes/")
 
     async with limiting(stack, limit) as client:
         result = await client.call_tool(
