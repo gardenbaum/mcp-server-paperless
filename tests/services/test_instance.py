@@ -33,7 +33,7 @@ async def test_the_probe_returns_the_overview_of_a_reachable_paperless() -> None
     overview = await InstanceService(admin()).probe(timeout=1.0)
 
     assert overview is not None
-    assert overview.paperless_version == "3.5.1"
+    assert overview.paperless_version == "3.6.1"
 
 
 @pytest.mark.decision("decision-2")
@@ -87,7 +87,7 @@ async def test_the_report_asks_for_an_update_only_when_it_is_told_to() -> None:
     checked = await service.report(check_for_update=True)
 
     assert (plain.update, fake.asked) == (None, 1)
-    assert checked.update == UpdateCheck(newest_release="v3.5.1", update_available=False, note=None)
+    assert checked.update == UpdateCheck(newest_release="v3.6.1", update_available=False, note=None)
     assert checked.statistics == plain.statistics
 
 

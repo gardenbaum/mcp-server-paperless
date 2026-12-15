@@ -23,6 +23,22 @@
 #                 (an excluded value of a field that is sent also needs a `reason`)
 # [[undeclared]]  query parameters the generated schema omits (listed by hand)
 
+[[open]]
+task = "PLMCP-124"
+operations = [
+    "POST /api/documents/{id}/run-zone-ocr/",
+    "POST /api/documents/run_zone_ocr/",
+    "GET /api/ocr_templates/",
+    "POST /api/ocr_templates/",
+    "GET /api/ocr_templates/{id}/",
+    "PUT /api/ocr_templates/{id}/",
+    "PATCH /api/ocr_templates/{id}/",
+    "DELETE /api/ocr_templates/{id}/",
+    "GET /api/ocr_templates/document-page-image/{doc_id}/{page}/",
+    "POST /api/ocr_templates/test-zone/",
+    "GET /api/release_notes/",
+]
+
 [[undeclared]]
 operation = "GET /api/documents/{id}/"
 params = ["version"]

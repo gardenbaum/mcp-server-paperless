@@ -95,8 +95,8 @@ async def test_a_long_answer_is_cut_and_marked() -> None:
         ("/api/../admin/", "refused"),
         ("/api/profile/", "holds secrets"),
         ("/api/documents/1/download/", "returns a file"),
-        ("/api/tags", "redirected"),
-        ("/api/nothing/", "redirected"),
+        ("/api/tags", "trailing slash"),
+        ("/api/nothing/", "does not exist"),
     ],
 )
 async def test_refusals_and_failures_are_tool_errors(path: str, message: str) -> None:
