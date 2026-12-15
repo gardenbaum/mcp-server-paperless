@@ -107,6 +107,10 @@ FORM_REQUESTS: Mapping[tuple[str, str], str] = {
 # reason. Their bodies are not checked; the live contract suite (tests/contract) checks the
 # adapter against the real ones instead.
 WRONG_RESPONSE_SCHEMAS: Mapping[tuple[str, str, int], str] = {
+    ("POST", "/api/documents/{id}/run-zone-ocr/", 200): (
+        "3.6.1 documents task_id and reason as required; its serializer marks both optional: a "
+        "queued run has no reason, a skipped one no task_id (read in the 3.6.1 source, PLMCP-124)"
+    ),
     ("GET", "/api/trash/", 200): (
         "3.6.1 documents the trash as a document list that requires `permissions` and an integer "
         "`root_document`; it answers without `permissions` and with `root_document` null for a "

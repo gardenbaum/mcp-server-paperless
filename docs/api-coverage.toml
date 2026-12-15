@@ -23,22 +23,6 @@
 #                 (an excluded value of a field that is sent also needs a `reason`)
 # [[undeclared]]  query parameters the generated schema omits (listed by hand)
 
-[[open]]
-task = "PLMCP-124"
-operations = [
-    "POST /api/documents/{id}/run-zone-ocr/",
-    "POST /api/documents/run_zone_ocr/",
-    "GET /api/ocr_templates/",
-    "POST /api/ocr_templates/",
-    "GET /api/ocr_templates/{id}/",
-    "PUT /api/ocr_templates/{id}/",
-    "PATCH /api/ocr_templates/{id}/",
-    "DELETE /api/ocr_templates/{id}/",
-    "GET /api/ocr_templates/document-page-image/{doc_id}/{page}/",
-    "POST /api/ocr_templates/test-zone/",
-    "GET /api/release_notes/",
-]
-
 [[undeclared]]
 operation = "GET /api/documents/{id}/"
 params = ["version"]
@@ -66,6 +50,16 @@ params = ["version"]
 [[undeclared]]
 operation = "GET /api/tasks/status_counts/"
 params = ["acknowledged", "date_created_after", "date_created_before", "name", "owner", "result", "task_type", "trigger_source"]
+
+[[plumbing]]
+operation = "POST /api/documents/{id}/run-zone-ocr/"
+fields = ["body:from_webui", "body:from_webui=true"]
+reason = "the request does not come from the web UI: sent as false, no tool argument sets it"
+
+[[plumbing]]
+operation = "POST /api/documents/run_zone_ocr/"
+fields = ["body:from_webui", "body:from_webui=true"]
+reason = "the request does not come from the web UI: sent as false, no tool argument sets it"
 
 [[plumbing]]
 operation = "POST /api/mail_accounts/{id}/process/"
@@ -146,6 +140,59 @@ reason = "the stored bundle's documents are sent back; rebuilding with other doc
 operation = "POST /api/mail_accounts/test/"
 fields = ["body:name", "body:imap_server", "body:imap_port", "body:imap_security", "body:username", "body:password", "body:character_set", "body:is_token"]
 reason = "the stored account is sent back; testing an unsaved account is excluded (decision-79)"
+
+[[exclusion]]
+operation = "POST /api/documents/{id}/run-zone-ocr/"
+fields = ["query:version"]
+quote = "Ja, wie empfohlen"
+date = "2026-12-15"
+source = "backlog/decisions/decision-117 - OCR-templates-and-zone-OCR-get-an-opt-in-toolset-page-images-release-notes-and-Paperlesss-own-selections-stay-out.md"
+
+[[exclusion]]
+operation = "POST /api/documents/run_zone_ocr/"
+fields = ["body:all", "body:excluded_documents", "body:filters"]
+quote = "Ja, wie empfohlen"
+date = "2026-12-15"
+source = "backlog/decisions/decision-117 - OCR-templates-and-zone-OCR-get-an-opt-in-toolset-page-images-release-notes-and-Paperlesss-own-selections-stay-out.md"
+
+[[exclusion]]
+operation = "GET /api/ocr_templates/"
+fields = ["query:ordering"]
+quote = "Ja, wie empfohlen"
+date = "2026-12-15"
+source = "backlog/decisions/decision-117 - OCR-templates-and-zone-OCR-get-an-opt-in-toolset-page-images-release-notes-and-Paperlesss-own-selections-stay-out.md"
+
+[[exclusion]]
+operation = "POST /api/ocr_templates/"
+fields = ["body:owner", "body:set_permissions"]
+quote = "Ja, wie empfohlen"
+date = "2026-12-15"
+source = "backlog/decisions/decision-117 - OCR-templates-and-zone-OCR-get-an-opt-in-toolset-page-images-release-notes-and-Paperlesss-own-selections-stay-out.md"
+
+[[exclusion]]
+operation = "PATCH /api/ocr_templates/{id}/"
+fields = ["body:owner", "body:set_permissions"]
+quote = "Ja, wie empfohlen"
+date = "2026-12-15"
+source = "backlog/decisions/decision-117 - OCR-templates-and-zone-OCR-get-an-opt-in-toolset-page-images-release-notes-and-Paperlesss-own-selections-stay-out.md"
+
+[[exclusion]]
+operation = "PUT /api/ocr_templates/{id}/"
+quote = "Toolset ocr, 7 Tools"
+date = "2026-12-15"
+source = "backlog/decisions/decision-117 - OCR-templates-and-zone-OCR-get-an-opt-in-toolset-page-images-release-notes-and-Paperlesss-own-selections-stay-out.md"
+
+[[exclusion]]
+operation = "GET /api/ocr_templates/document-page-image/{doc_id}/{page}/"
+quote = "Toolset ocr, 7 Tools"
+date = "2026-12-15"
+source = "backlog/decisions/decision-117 - OCR-templates-and-zone-OCR-get-an-opt-in-toolset-page-images-release-notes-and-Paperlesss-own-selections-stay-out.md"
+
+[[exclusion]]
+operation = "GET /api/release_notes/"
+quote = "Toolset ocr, 7 Tools"
+date = "2026-12-15"
+source = "backlog/decisions/decision-117 - OCR-templates-and-zone-OCR-get-an-opt-in-toolset-page-images-release-notes-and-Paperlesss-own-selections-stay-out.md"
 
 [[exclusion]]
 operation = "POST /api/bulk_edit_objects/"

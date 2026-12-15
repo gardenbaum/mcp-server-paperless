@@ -29,6 +29,8 @@ from mcp_server_paperless.domain.ports import (
     InstanceReader,
     MailReader,
     MailWriter,
+    OcrReader,
+    OcrWriter,
     PdfWriter,
     PermissionReader,
     PermissionWriter,
@@ -214,6 +216,8 @@ def test_ports_are_found_by_introspection() -> None:
         "reports": SystemReportReader,
         "task_lists": TaskListReader,
         "task_list_writes": TaskListWriter,
+        "ocr": OcrReader,
+        "ocr_writes": OcrWriter,
     }
 
 

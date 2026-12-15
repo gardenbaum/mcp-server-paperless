@@ -1137,7 +1137,7 @@ async def test_every_tool_that_speaks_of_moving_to_the_trash_is_in_the_table() -
         *("restore_from_trash", "empty_trash", "delete_note", "delete_taxonomy_item"),
         *("delete_saved_view", "delete_workflow", "bulk_edit_taxonomy", "rotate_documents"),
         *("merge_documents_as_versions", "upload_document", "upload_document_version"),
-        *("upload_documents", "reprocess_documents"),
+        *("upload_documents", "reprocess_documents", "delete_ocr_template"),
     }
     assert found - others == TRASHING_TOOLS
 

@@ -145,6 +145,7 @@ KEYWORDS = {
     "workflows": "workflows",
     "admin": "logs",
     "tasks": "background",
+    "ocr": "zone",
 }
 
 

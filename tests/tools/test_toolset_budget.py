@@ -51,8 +51,9 @@ BASE_OVERVIEW_DEFINITION = 4442
 # 1451 with core, views, pdf and workflows all read-only, whose lines among those that are off are
 # shorter; 1474 with the toolset tasks (PLMCP-89.1) read-only, too. The owner approved 1451 on
 # 2026-11-25 ("Alles wie empfohlen", all as recommended) and, with PLMCP-89, what is measured then,
-# at most 1474.
-INSTRUCTIONS_LIMIT = 1474
+# at most 1474. 1505 with the toolset ocr (PLMCP-124): 31 bytes of its line among those that are
+# off, approved by the owner on 2026-12-15 ("Toolset ocr, 7 Tools": about 40 more).
+INSTRUCTIONS_LIMIT = 1505
 # Measured 2943 (core alone, nothing cut, stdio with upload directories): 19 bytes of
 # upload_documents (PLMCP-85) and 21 of resolve_duplicates (PLMCP-86) over the 2758 of HTTP before,
 # both approved by the owner on 2026-11-23; and 37 of get_trash_entry and get_trashed_file
@@ -70,8 +71,9 @@ INSTRUCTIONS_LIMIT = 1474
 # (PLMCP-89.3), the 89 of PLMCP-89 (3069 to 3158) in the same steps. And
 # 17 of the mark and the suffix of core:read (PLMCP-90, 3158 to 3175), also one of them. And 16 of
 # suggest_words, 20 of test_storage_path (PLMCP-83.2) and 18 of get_permissions (PLMCP-83.4), the
-# 54 of PLMCP-83 in the same steps.
-OVERVIEW_GUIDE_LIMIT = 3229
+# 54 of PLMCP-83 in the same steps. And 198 of the toolset ocr and its seven tools (PLMCP-124,
+# 3229 to 3427), approved by the owner on 2026-12-15 ("Toolset ocr, 7 Tools": about 200 more).
+OVERVIEW_GUIDE_LIMIT = 3427
 # Measured 879: 747 before, plus 132 of too_old (PLMCP-101); the rise from 750 was approved by the
 # owner on 2026-11-24. And 131 of next_asn (PLMCP-83.2): measured 1010, what the owner approved on
 # 2026-11-24.

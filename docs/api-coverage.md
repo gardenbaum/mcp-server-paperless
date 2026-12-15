@@ -53,7 +53,7 @@ Limits.
 | `GET /api/correspondents/{id}/` | `update_taxonomy_item` |  |
 | `PATCH /api/correspondents/{id}/` | `set_permissions`, `update_taxonomy_item` |  |
 | `PUT /api/correspondents/{id}/` |  | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-99 - Left-out-of-the-rest-of-the-Paperless-API-what-another-way-does-what-the-server-must-not-touch-and-what-does-nothing.md) |
-| `GET /api/custom_fields/` | `bulk_edit_documents`, `create_saved_view`, `create_workflow`, `delete_taxonomy_item`, `get_document` and 12 more |  |
+| `GET /api/custom_fields/` | `bulk_edit_documents`, `create_ocr_template`, `create_saved_view`, `create_workflow`, `delete_taxonomy_item` and 13 more |  |
 | `POST /api/custom_fields/` | `create_taxonomy_item` |  |
 | `DELETE /api/custom_fields/{id}/` | `delete_taxonomy_item` |  |
 | `GET /api/custom_fields/{id}/` | `update_taxonomy_item` |  |
@@ -79,7 +79,7 @@ Limits.
 | `POST /api/documents/remove_password/` | `remove_document_password` |  |
 | `POST /api/documents/reprocess/` | `bulk_edit_documents`, `reprocess_documents` |  |
 | `POST /api/documents/rotate/` | `rotate_documents` |  |
-| `POST /api/documents/run_zone_ocr/` |  | PLMCP-124 |
+| `POST /api/documents/run_zone_ocr/` | `run_zone_ocr` |  |
 | `POST /api/documents/selection_data/` | `read_documents` |  |
 | `DELETE /api/documents/{id}/` | `delete_document` |  |
 | `GET /api/documents/{id}/` | `correct_document_text`, `delete_document`, `delete_document_version`, `delete_note`, `delete_pages` and 25 more |  |
@@ -95,7 +95,7 @@ Limits.
 | `POST /api/documents/{id}/notes/` | `add_note`, `add_notes` |  |
 | `GET /api/documents/{id}/preview/` |  | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-99 - Left-out-of-the-rest-of-the-Paperless-API-what-another-way-does-what-the-server-must-not-touch-and-what-does-nothing.md) |
 | `GET /api/documents/{id}/root/` | `empty_trash`, `upload_document`, `upload_document_version`, `upload_documents` |  |
-| `POST /api/documents/{id}/run-zone-ocr/` |  | PLMCP-124 |
+| `POST /api/documents/{id}/run-zone-ocr/` | `run_zone_ocr` |  |
 | `GET /api/documents/{id}/share_links/` |  | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-99 - Left-out-of-the-rest-of-the-Paperless-API-what-another-way-does-what-the-server-must-not-touch-and-what-does-nothing.md) |
 | `GET /api/documents/{id}/suggestions/` | `get_document` |  |
 | `GET /api/documents/{id}/thumb/` | `get_document_thumbnail`, `get_trashed_file` |  |
@@ -125,14 +125,14 @@ Limits.
 | `PATCH /api/mail_rules/{id}/` | `set_permissions`, `update_mail_rule` |  |
 | `PUT /api/mail_rules/{id}/` |  | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-79 - Token-accounts-keep-their-token-PUT-unsaved-tests-and-OAuth-creation-stay-out-of-the-mail-tools.md) |
 | `GET /api/oauth/callback/` |  | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-79 - Token-accounts-keep-their-token-PUT-unsaved-tests-and-OAuth-creation-stay-out-of-the-mail-tools.md) |
-| `GET /api/ocr_templates/` |  | PLMCP-124 |
-| `POST /api/ocr_templates/` |  | PLMCP-124 |
-| `GET /api/ocr_templates/document-page-image/{doc_id}/{page}/` |  | PLMCP-124 |
-| `POST /api/ocr_templates/test-zone/` |  | PLMCP-124 |
-| `DELETE /api/ocr_templates/{id}/` |  | PLMCP-124 |
-| `GET /api/ocr_templates/{id}/` |  | PLMCP-124 |
-| `PATCH /api/ocr_templates/{id}/` |  | PLMCP-124 |
-| `PUT /api/ocr_templates/{id}/` |  | PLMCP-124 |
+| `GET /api/ocr_templates/` | `delete_ocr_template`, `get_ocr_template`, `list_ocr_templates`, `run_zone_ocr`, `update_ocr_template` |  |
+| `POST /api/ocr_templates/` | `create_ocr_template` |  |
+| `GET /api/ocr_templates/document-page-image/{doc_id}/{page}/` |  | excluded, "Toolset ocr, 7 Tools" (2026-12-15, backlog/decisions/decision-117 - OCR-templates-and-zone-OCR-get-an-opt-in-toolset-page-images-release-notes-and-Paperlesss-own-selections-stay-out.md) |
+| `POST /api/ocr_templates/test-zone/` | `test_ocr_zone` |  |
+| `DELETE /api/ocr_templates/{id}/` | `delete_ocr_template` |  |
+| `GET /api/ocr_templates/{id}/` | `get_ocr_template` |  |
+| `PATCH /api/ocr_templates/{id}/` | `update_ocr_template` |  |
+| `PUT /api/ocr_templates/{id}/` |  | excluded, "Toolset ocr, 7 Tools" (2026-12-15, backlog/decisions/decision-117 - OCR-templates-and-zone-OCR-get-an-opt-in-toolset-page-images-release-notes-and-Paperlesss-own-selections-stay-out.md) |
 | `GET /api/processed_mail/` | `delete_processed_mail`, `explain_mail_import`, `get_processed_mail`, `list_processed_mail` |  |
 | `POST /api/processed_mail/bulk_delete/` | `delete_processed_mail` |  |
 | `GET /api/processed_mail/{id}/` | `delete_processed_mail`, `get_processed_mail` |  |
@@ -144,7 +144,7 @@ Limits.
 | `DELETE /api/profile/totp/` |  | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-99 - Left-out-of-the-rest-of-the-Paperless-API-what-another-way-does-what-the-server-must-not-touch-and-what-does-nothing.md) |
 | `GET /api/profile/totp/` |  | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-99 - Left-out-of-the-rest-of-the-Paperless-API-what-another-way-does-what-the-server-must-not-touch-and-what-does-nothing.md) |
 | `POST /api/profile/totp/` |  | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-99 - Left-out-of-the-rest-of-the-Paperless-API-what-another-way-does-what-the-server-must-not-touch-and-what-does-nothing.md) |
-| `GET /api/release_notes/` |  | PLMCP-124 |
+| `GET /api/release_notes/` |  | excluded, "Toolset ocr, 7 Tools" (2026-12-15, backlog/decisions/decision-117 - OCR-templates-and-zone-OCR-get-an-opt-in-toolset-page-images-release-notes-and-Paperlesss-own-selections-stay-out.md) |
 | `GET /api/remote_version/` | `get_system_report` |  |
 | `GET /api/saved_views/` | `add_notes`, `bulk_edit_documents`, `create_saved_view`, `delete_saved_view`, `get_saved_view` and 8 more |  |
 | `POST /api/saved_views/` | `create_saved_view` |  |
@@ -257,6 +257,7 @@ TOML file.
 | `POST /api/documents/reprocess/` | `body:from_webui` | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-99 - Left-out-of-the-rest-of-the-Paperless-API-what-another-way-does-what-the-server-must-not-touch-and-what-does-nothing.md) |
 | `POST /api/documents/rotate/` | `body:all`, `body:excluded_documents`, `body:filters` | excluded, "Bitte alles wie von dir empfohlen umsetzen." (2026-11-24, backlog/decisions/decision-61 - PDF-tools-say-their-plan-before-they-run-name-the-version-they-read-and-leave-selections-by-filter-out.md) |
 | `POST /api/documents/rotate/` | `body:from_webui` | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-99 - Left-out-of-the-rest-of-the-Paperless-API-what-another-way-does-what-the-server-must-not-touch-and-what-does-nothing.md) |
+| `POST /api/documents/run_zone_ocr/` | `body:all`, `body:excluded_documents`, `body:filters` | excluded, "Ja, wie empfohlen" (2026-12-15, backlog/decisions/decision-117 - OCR-templates-and-zone-OCR-get-an-opt-in-toolset-page-images-release-notes-and-Paperlesss-own-selections-stay-out.md) |
 | `POST /api/documents/selection_data/` | `body:all`, `body:excluded_documents`, `body:filters` | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-99 - Left-out-of-the-rest-of-the-Paperless-API-what-another-way-does-what-the-server-must-not-touch-and-what-does-nothing.md) |
 | `GET /api/documents/{id}/` | `query:full_perms` | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-99 - Left-out-of-the-rest-of-the-Paperless-API-what-another-way-does-what-the-server-must-not-touch-and-what-does-nothing.md) |
 | `PATCH /api/documents/{id}/` | `body:created_date`, `body:remove_inbox_tags` | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-99 - Left-out-of-the-rest-of-the-Paperless-API-what-another-way-does-what-the-server-must-not-touch-and-what-does-nothing.md) |
@@ -264,12 +265,16 @@ TOML file.
 | `GET /api/documents/{id}/history/` | `query:page`, `query:page_size` | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-95 - Document-history-is-paged-here-and-the-system-report-shows-what-Paperless-shows-the-user.md) |
 | `GET /api/documents/{id}/notes/` | `query:id` | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-99 - Left-out-of-the-rest-of-the-Paperless-API-what-another-way-does-what-the-server-must-not-touch-and-what-does-nothing.md) |
 | `POST /api/documents/{id}/notes/` | `query:id` | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-99 - Left-out-of-the-rest-of-the-Paperless-API-what-another-way-does-what-the-server-must-not-touch-and-what-does-nothing.md) |
+| `POST /api/documents/{id}/run-zone-ocr/` | `query:version` | excluded, "Ja, wie empfohlen" (2026-12-15, backlog/decisions/decision-117 - OCR-templates-and-zone-OCR-get-an-opt-in-toolset-page-images-release-notes-and-Paperlesss-own-selections-stay-out.md) |
 | `GET /api/groups/` | `query:name__iendswith`, `query:name__iexact`, `query:name__istartswith`, `query:ordering` | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-99 - Left-out-of-the-rest-of-the-Paperless-API-what-another-way-does-what-the-server-must-not-touch-and-what-does-nothing.md) |
 | `POST /api/mail_accounts/` | `body:account_type`, `body:expiration`, `body:is_token`, `body:owner`, `body:set_permissions` | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-79 - Token-accounts-keep-their-token-PUT-unsaved-tests-and-OAuth-creation-stay-out-of-the-mail-tools.md) |
 | `POST /api/mail_accounts/test/` | `body:account_type`, `body:character_set`, `body:expiration`, `body:imap_port`, `body:imap_security`, `body:imap_server`, `body:is_token`, `body:name`, `body:owner`, `body:password`, `body:set_permissions`, `body:username` | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-79 - Token-accounts-keep-their-token-PUT-unsaved-tests-and-OAuth-creation-stay-out-of-the-mail-tools.md) |
 | `PATCH /api/mail_accounts/{id}/` | `body:account_type`, `body:expiration`, `body:is_token` | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-79 - Token-accounts-keep-their-token-PUT-unsaved-tests-and-OAuth-creation-stay-out-of-the-mail-tools.md) |
 | `POST /api/mail_accounts/{id}/process/` | `body:account_type`, `body:expiration`, `body:owner`, `body:set_permissions` | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-79 - Token-accounts-keep-their-token-PUT-unsaved-tests-and-OAuth-creation-stay-out-of-the-mail-tools.md) |
 | `POST /api/mail_rules/` | `body:set_permissions` | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-79 - Token-accounts-keep-their-token-PUT-unsaved-tests-and-OAuth-creation-stay-out-of-the-mail-tools.md) |
+| `GET /api/ocr_templates/` | `query:ordering` | excluded, "Ja, wie empfohlen" (2026-12-15, backlog/decisions/decision-117 - OCR-templates-and-zone-OCR-get-an-opt-in-toolset-page-images-release-notes-and-Paperlesss-own-selections-stay-out.md) |
+| `POST /api/ocr_templates/` | `body:owner`, `body:set_permissions` | excluded, "Ja, wie empfohlen" (2026-12-15, backlog/decisions/decision-117 - OCR-templates-and-zone-OCR-get-an-opt-in-toolset-page-images-release-notes-and-Paperlesss-own-selections-stay-out.md) |
+| `PATCH /api/ocr_templates/{id}/` | `body:owner`, `body:set_permissions` | excluded, "Ja, wie empfohlen" (2026-12-15, backlog/decisions/decision-117 - OCR-templates-and-zone-OCR-get-an-opt-in-toolset-page-images-release-notes-and-Paperlesss-own-selections-stay-out.md) |
 | `GET /api/saved_views/` | `query:full_perms`, `query:ordering` | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-91 - Saved-views-display-settings-are-checked-here-grants-go-through-set_permissions-PUT-and-list-options-stay-out.md) |
 | `POST /api/saved_views/` | `body:owner`, `body:set_permissions` | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-91 - Saved-views-display-settings-are-checked-here-grants-go-through-set_permissions-PUT-and-list-options-stay-out.md) |
 | `GET /api/share_link_bundles/` | `query:created__date__gt`, `query:created__date__gte`, `query:created__date__lt`, `query:created__date__lte`, `query:created__day`, `query:created__gt`, `query:created__gte`, `query:created__lt`, `query:created__lte`, `query:created__month`, `query:created__year`, `query:expiration__date__gt`, `query:expiration__date__gte`, `query:expiration__date__lt`, `query:expiration__date__lte`, `query:expiration__day`, `query:expiration__gt`, `query:expiration__gte`, `query:expiration__lt`, `query:expiration__lte`, `query:expiration__month`, `query:expiration__year`, `query:ordering` | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-99 - Left-out-of-the-rest-of-the-Paperless-API-what-another-way-does-what-the-server-must-not-touch-and-what-does-nothing.md) |
@@ -324,8 +329,10 @@ no plumbing.
 | `GET /api/document_types/` | `query:full_perms`, `query:full_perms=false` | reads the grants: sent as true whenever the adapter needs them, no tool argument sets it |
 | `PATCH /api/document_types/{id}/` | `query:full_perms` | reads the grants back: sent as true, no tool argument sets it |
 | `GET /api/documents/` | `query:full_perms`, `query:full_perms=false` | full_perms reads the grants back; no tool argument sets it |
+| `POST /api/documents/run_zone_ocr/` | `body:from_webui`, `body:from_webui=true` | the request does not come from the web UI: sent as false, no tool argument sets it |
 | `GET /api/documents/{id}/` | `query:fields` | a projection that keeps the OCR text out of the answer; no tool argument sets it |
 | `PATCH /api/documents/{id}/` | `query:fields`, `query:full_perms` | full_perms reads the grants back and fields is a projection; no tool argument sets them |
+| `POST /api/documents/{id}/run-zone-ocr/` | `body:from_webui`, `body:from_webui=true` | the request does not come from the web UI: sent as false, no tool argument sets it |
 | `POST /api/mail_accounts/{id}/process/` | `body:character_set`, `body:imap_port`, `body:imap_security`, `body:imap_security=2`, `body:imap_security=3`, `body:imap_server`, `body:is_token`, `body:is_token=true`, `body:name`, `body:password`, `body:username` | the stored account is sent back; the tool takes only its id. The values the scenario account does not hold are named: the other security modes and a token account |
 | `GET /api/saved_views/{id}/` | `query:full_perms`, `query:full_perms=false` | reads the grants: sent as true, no tool argument sets it |
 | `GET /api/storage_paths/` | `query:full_perms`, `query:full_perms=false` | reads the grants: sent as true whenever the adapter needs them, no tool argument sets it |
