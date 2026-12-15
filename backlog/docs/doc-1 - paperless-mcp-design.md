@@ -3,7 +3,7 @@ id: doc-1
 title: paperless-mcp design
 type: specification
 created_date: '2026-11-09T19:21:00Z'
-updated_date: '2026-11-25T15:46:22Z'
+updated_date: '2026-12-15T20:13:08Z'
 ---
 # mcp-server-paperless — Design
 
@@ -60,7 +60,7 @@ convention or memory.
   **httpx2**; this project uses httpx2 too (no `httpx`, no second HTTP library).
 - Python **3.14** baseline (`requires-python >=3.14`); CI also runs 3.15.
 - **Public** repository on GitHub (`gardenbaum/mcp-server-paperless`, personal account), CI on GitHub
-  Actions, dependency updates via Renovate. `main` is protected: changes land through one branch
+  Actions, dependency updates via Dependabot (decision-117). `main` is protected: changes land through one branch
   and one pull request per Backlog task, merge only with all required checks green.
 - Project management with **Backlog.md** only: this design is a Backlog document, decisions are
   Backlog decisions, the plan is Backlog tasks/milestones. No OpenSpec, no separate ADR folder.
@@ -277,7 +277,7 @@ Target size of the default profile (`core` + `ai`): ≤ 20 tools; a test enforce
 Kept from `tosca.mcp` (trimmed and adapted): uv + `uv_build`, justfile (`check` as the one local
 gate that mirrors CI), composition root pattern, error boundary + `mask_error_details`, request-id
 middleware, settings pattern, Dockerfile pattern (multi-stage, **non-root**), pre-commit, gitleaks,
-pip-audit with ignore file, Renovate, contract snapshot test, `docs-sync` recipe and reading guide.
+pip-audit with ignore file, Dependabot, contract snapshot test, `docs-sync` recipe and reading guide.
 
 Dropped: knowledge/dense/graph components, ONNX/numpy deps, Ladybug docs, telemetry evaluation,
 Entra concept, OpenSpec, `docs/adr/`, Gitea workflows (→ GitHub Actions).

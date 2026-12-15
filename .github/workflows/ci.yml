@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # plugin-pin.yml starts CI for the pull request it opens: a pull request opened with the
+  # workflow token triggers nothing by itself.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -12,10 +15,6 @@ permissions:
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
-
-env:
-  # renovate: datasource=pypi depName=rust-just
-  RUST_JUST_VERSION: "1.59.0"
 
 jobs:
   # Job names `check (3.14)` / `check (3.15)` and `audit` are the required status checks. The live suite runs before a release only (e2e-full.yml, decision-112).
@@ -50,7 +49,7 @@ jobs:
           key: pre-commit-${{ runner.os }}-${{ matrix.python }}-${{ hashFiles('.pre-commit-config.yaml') }}
 
       - name: Install just
-        run: uv tool install "rust-just==${RUST_JUST_VERSION}"
+        run: uv tool install rust-just --constraints .github/tools/requirements.txt
 
       - name: Sync dependencies
         run: uv sync --locked
@@ -120,7 +119,7 @@ jobs:
           key: pre-commit-${{ runner.os }}-audit-${{ hashFiles('.pre-commit-config.yaml') }}
 
       - name: Install just
-        run: uv tool install "rust-just==${RUST_JUST_VERSION}"
+        run: uv tool install rust-just --constraints .github/tools/requirements.txt
 
       - name: Sync dependencies
         run: uv sync --locked

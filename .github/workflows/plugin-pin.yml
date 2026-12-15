@@ -1,0 +1,118 @@
+name: Plugin pin
+
+# After a release, opens the pull request that raises the release the plugin runs: `version` and
+# the `mcp-server-paperless==` pin of both plugin manifests (decision-117). Runs on every version
+# tag, beside pypi.yml and registry.yml, and does nothing for a tag that is no plain release
+# (v1.2.3): a pre-release reaches no plugin user. Never a required check. Nothing merges by itself:
+# the owner reviews and merges the pull request.
+#
+# A pull request opened with the workflow token starts no workflow, so the last step starts ci.yml
+# for the branch; its checks land on the same commit. Opening the pull request needs the repository
+# setting "Allow GitHub Actions to create and approve pull requests". Without it the branch is still
+# pushed and the job fails with the link that opens the pull request by hand. A rerun for a release
+# whose branch exists fails harmlessly at the push.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-pin
+  cancel-in-progress: false
+
+jobs:
+  pin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write # push the branch
+      pull-requests: write # open the pull request
+      actions: write # start ci.yml for the branch
+    env:
+      BRANCH: plugin-pin/${{ github.ref_name }}
+    steps:
+      # main, not the tag: the pull request changes main as it is now.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0 # the ancestry check below needs the history of main
+          persist-credentials: false
+
+      # A tag on a commit that never reached main (a branch, a fork's pull request) raises nothing.
+      - name: Require the tagged commit to be on main
+        env:
+          TAGGED_SHA: ${{ github.sha }}
+        run: |
+          git fetch --no-tags origin '+refs/heads/main:refs/remotes/origin/main'
+          git merge-base --is-ancestor "$TAGGED_SHA" origin/main
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.14"
+          enable-cache: false
+
+      - name: Take the release from the tag
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="$(uv run --no-project python scripts/plugin_pin.py version "$TAG")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # pypi.yml builds and uploads in parallel; a pin on a release PyPI lacks would break the plugin.
+      - name: Wait until PyPI serves the version
+        if: steps.version.outputs.version != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          while [ "$SECONDS" -lt 900 ]; do
+            if curl --fail --silent --max-time 10 --output /dev/null "https://pypi.org/pypi/mcp-server-paperless/$VERSION/json"; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "PyPI does not serve mcp-server-paperless $VERSION after 15 minutes" >&2
+          exit 1
+
+      - name: Raise the manifests
+        id: raise
+        if: steps.version.outputs.version != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          uv run --no-project python scripts/plugin_pin.py raise "$VERSION"
+          if git diff --quiet; then
+            echo "The manifests already pin $VERSION." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Push the branch
+        if: steps.raise.outputs.changed == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --create "$BRANCH"
+          git commit --all --message "chore(plugin): pin mcp-server-paperless $VERSION"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"
+
+      - name: Open the pull request and start CI for it
+        if: steps.raise.outputs.changed == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          compare="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$BRANCH?expand=1"
+          title="chore(plugin): pin mcp-server-paperless $VERSION"
+          body="Raises version and pin of both plugin manifests to the release $VERSION (decision-117)."
+          if ! gh pr create --base main --head "$BRANCH" --title "$title" --body "$body"; then
+            echo "The branch is pushed, but the pull request could not be opened." >&2
+            echo "Allow GitHub Actions to create pull requests, or open it yourself: $compare" >&2
+            exit 1
+          fi
+          gh workflow run ci.yml --ref "$BRANCH"

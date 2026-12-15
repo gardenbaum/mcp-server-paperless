@@ -23,10 +23,6 @@ concurrency:
   group: e2e-latest
   cancel-in-progress: false
 
-env:
-  # renovate: datasource=pypi depName=rust-just
-  RUST_JUST_VERSION: "1.59.0"
-
 jobs:
   resolve:
     runs-on: ubuntu-latest
@@ -43,7 +39,7 @@ jobs:
           enable-cache: true
 
       - name: Install just
-        run: uv tool install "rust-just==${RUST_JUST_VERSION}"
+        run: uv tool install rust-just --constraints .github/tools/requirements.txt
 
       - name: Sync dependencies
         run: uv sync --locked
@@ -79,7 +75,7 @@ jobs:
           enable-cache: true
 
       - name: Install just
-        run: uv tool install "rust-just==${RUST_JUST_VERSION}"
+        run: uv tool install rust-just --constraints .github/tools/requirements.txt
 
       - name: Sync dependencies
         run: uv sync --locked

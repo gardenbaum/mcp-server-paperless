@@ -87,7 +87,8 @@ def instructions(text: str) -> list[str]:
 
 
 @pytest.mark.decision("decision-28")
-def test_every_base_image_is_pinned_by_digest_with_a_renovate_comment() -> None:
+def test_every_base_image_is_pinned_by_digest() -> None:
+    """Without a comment above it since decision-117: Dependabot reads the reference itself."""
     text = DOCKERFILE.read_text(encoding="utf-8")
     stages = {found["name"] for found in FROM.finditer(text) if found["name"]}
     external = [found for found in FROM.finditer(text) if found["ref"] not in stages]
@@ -97,8 +98,6 @@ def test_every_base_image_is_pinned_by_digest_with_a_renovate_comment() -> None:
     for found in external:
         assert DIGEST.search(found["ref"]), f"{found['ref']} is not pinned by digest"
         assert ":latest" not in found["ref"]
-        before = text[: found.start()].rstrip().splitlines()[-1]
-        assert before.startswith("# renovate: datasource=docker depName="), found["ref"]
 
 
 @pytest.mark.decision("decision-28")
@@ -447,7 +446,7 @@ def test_the_dockerfile_has_no_floating_frontend_and_copies_only_allowed_sources
 
 
 def without_pins(value: object) -> object:
-    """The value with the commit of every action left out, so a Renovate bump is no change."""
+    """The value with the commit of every action left out, so a Dependabot bump is no change."""
     if isinstance(value, dict):
         return {
             key: str(item).partition("@")[0] if key == "uses" else without_pins(item)
