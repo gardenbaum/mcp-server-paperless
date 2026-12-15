@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-15T20:09:19Z'
-updated_date: '2026-12-15T21:03:38Z'
+updated_date: '2026-12-15T21:06:35Z'
 labels: []
 dependencies: []
 ordinal: 116000
@@ -51,6 +51,8 @@ The owner decided on 2026-12-15 to drop Renovate in all of his repositories: the
 Gates changed, deliberately (decision-117, which supersedes decision-40): (1) tests/quality/test_container.py no longer requires a '# renovate: datasource=docker' comment above each base image; the digest pin itself is still required. (2) The four Renovate tests of tests/quality/test_plugin.py (rule not switched off, no automerge for a release, PyPI datasource, version and pin raised together) are removed with renovate.json; the tests that keep version and pin of both manifests equal stay. (3) New: tests/quality/test_dependency_updates.py guards the Dependabot configuration. No reviewer subagent ran; the Codex review on the PR is the independent review. Raising the plugin manifests after a release is now a manual step.
 
 Evidence: all checks of PR #209 green on 68daabe (check 3.14, check 3.15, audit, rendering-windows, image builds, CodeQL); the eight tests of tests/quality/test_dependency_updates.py were seen red before the configuration existed. DoD 4 stays unchecked on the branch: the merge of #209 follows this commit.
+
+Codex review (P2): Dependabot names a Docker image without its registry, so the ignore rule for the Paperless image is 'paperless-ngx/paperless-ngx' (checked against dependabot-core's shared_file_parser.rb). Test changed first, seen red, then the rule.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -124,7 +124,8 @@ def test_nothing_switches_an_entry_off() -> None:
 def test_only_the_python_and_the_paperless_image_are_held_back() -> None:
     """Python follows its digest only; Paperless moves with the reference release."""
     assert ignored("docker", "/") == {"python": VERSION_UPDATES}
-    assert ignored("docker-compose", "/tests/e2e") == {"ghcr.io/paperless-ngx/paperless-ngx": None}
+    # Dependabot names an image without its registry (ghcr.io).
+    assert ignored("docker-compose", "/tests/e2e") == {"paperless-ngx/paperless-ngx": None}
     for ecosystem, directory in covered() - {("docker", "/"), ("docker-compose", "/tests/e2e")}:
         assert ignored(ecosystem, directory) == {}
 

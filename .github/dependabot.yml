@@ -88,7 +88,7 @@ updates:
     commit-message:
       prefix: "chore(deps)"
     ignore:
-      - dependency-name: ghcr.io/paperless-ngx/paperless-ngx
+      - dependency-name: paperless-ngx/paperless-ngx # named without the registry
     groups:
       minor-and-patch:
         patterns: ["*"]
