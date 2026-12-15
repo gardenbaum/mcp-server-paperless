@@ -1,15 +1,18 @@
 ---
-id: decision-117
+updated_date: '2026-12-15T21:55:00Z'
+id: decision-118
 title: >-
-  Dependency updates come from Dependabot; digest pins stay without a Renovate
-  comment
-date: '2026-12-15T20:09:41Z'
+  Dependency updates come from Dependabot; the plugin pin is raised and merged
+  by a workflow
+date: '2026-12-15T21:54:47Z'
 status: accepted
 ---
 ## Context
 
 <!-- SECTION:CONTEXT:BEGIN -->
 Renovate ran from a central setup of the owner until 2026-11-24 and, since #205, from a workflow in this repository that needs an app client id and a private key. Those were never set here, and the owner decided on 2026-12-15 to drop Renovate in all of his repositories and to use Dependabot, which needs no secret (PLMCP-125). Decision-28, carried over unchanged through decision-31, decision-36 to decision-39 and decision-40, requires a `# renovate: datasource=docker` comment above every pinned base image and names Renovate as what moves tag and digest. A test enforces the comment, so the comment cannot simply go: it is part of an accepted decision.
+
+This decision was first recorded as decision-117 in #209. The same id had reached main an hour earlier with another decision (OCR templates, #208), so the record was given this id and the file of the duplicate removed; nothing else refers to it. On the same day the owner asked that the pull request raising the plugin manifests needs no step of his own, the merge included, which this record states where the first one left the merge to him.
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision
@@ -35,16 +38,15 @@ For dependency updates in general:
 <!-- SECTION:CONSEQUENCES:BEGIN -->
 - Minor and patch updates of one ecosystem arrive as one grouped pull request a week, majors one by one; an update waits three days after its release (cooldown).
 - Versions that Renovate grouped across ecosystems (uv_build with uv-pre-commit, the gitleaks hook with its golang module) arrive in separate pull requests; the comment in `.pre-commit-config.yaml` still asks to keep gitleaks in step.
-- A release reaches plugin users once the pull request of `plugin-pin.yml` merged by itself; a failed check or an unresolved review finding leaves it open, and plugin users stay on the release before until the owner looks. A merge made with the workflow token starts no workflow on main, so CI and the image workflow do not run for that commit (it changes the two manifests only). Opening the pull request needs the repository setting "Allow GitHub Actions to create and approve pull requests"; without it the branch is pushed and the job fails with the link that opens the pull request by hand.
+- A release reaches plugin users once the pull request of `plugin-pin.yml` merged by itself; a failed check or an unresolved review finding leaves it open, and plugin users stay on the release before until the owner looks. If main moves while the checks run, the pull request is no longer up to date and waits for the owner. A merge made with the workflow token starts no workflow on main, so CI and the image workflow do not run for that commit (it changes the two manifests only). Opening the pull request needs the repository setting "Allow GitHub Actions to create and approve pull requests"; without it the branch is pushed and the job fails with the link that opens the pull request by hand.
 - The tests of the Renovate configuration in `tests/quality/test_plugin.py` are removed with the configuration they guarded.
 <!-- SECTION:CONSEQUENCES:END -->
 
-
 ## Enforcement
 
-- `tests/quality/test_dependency_updates.py` (marker decision-117): `.github/dependabot.yml` has an entry for every ecosystem and directory named above and for every directory that holds a Dockerfile or a compose file with a pinned image; each entry runs on a schedule with a cooldown; the Python image is held to its digest and the Paperless image is ignored; `renovate.json`, the Renovate workflow and every `renovate:` comment are gone from the maintained files; every workflow that installs just does so through `.github/tools/requirements.txt`, which pins exactly `rust-just`.
+- `tests/quality/test_dependency_updates.py` (marker decision-118): `.github/dependabot.yml` has an entry for every ecosystem and directory named above and for every directory that holds a Dockerfile or a compose file with a pinned image; each entry runs on a schedule with a cooldown; the Python image is held to its digest and the Paperless image is ignored; `renovate.json`, the Renovate workflow and every `renovate:` comment are gone from the maintained files; every workflow that installs just does so through `.github/tools/requirements.txt`, which pins exactly `rust-just`.
 - `tests/quality/test_container.py` (marker decision-28): every base image is pinned by digest, without the comment.
 - `tests/quality/test_plugin.py`: version and pin of both manifests are equal (unchanged).
-- `tests/quality/test_plugin_pin.py` (marker decision-117): the script raises exactly one version and one pin, on the real manifests too, refuses anything but a plain version and writes no file when one manifest is refused; only a plain version tag names a release; the workflow runs on version tags only, with its permissions on the one job, pinned actions, a checkout without token, its scripts word for word and in order, the token on two steps only, a merge only through auto-merge and never as an administrator, and `ci.yml` can be dispatched. Whether the workflow opens its pull request is seen at the next release (manual review).
+- `tests/quality/test_plugin_pin.py` (marker decision-118): the script raises exactly one version and one pin, on the real manifests too, refuses anything but a plain version and writes no file when one manifest is refused; only a plain version tag names a release; the workflow runs on version tags only, with its permissions on the one job, pinned actions, a checkout without token, its scripts word for word and in order, the token on two steps only, a merge only through auto-merge and never as an administrator, and `ci.yml` can be dispatched. Whether the workflow opens its pull request is seen at the next release (manual review).
 - Whether Dependabot opens its pull requests is seen on GitHub after the merge (manual review).
 - Everything decision-40 lists under Enforcement still runs.

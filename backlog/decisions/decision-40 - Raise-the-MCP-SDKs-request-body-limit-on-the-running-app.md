@@ -1,6 +1,6 @@
 ---
-superseded_by: decision-117
-updated_date: '2026-12-15T20:09:46Z'
+superseded_by: decision-118
+updated_date: '2026-12-15T21:54:49Z'
 id: decision-40
 title: Raise the MCP SDK's request body limit on the running app
 date: '2026-11-23T14:15:57Z'

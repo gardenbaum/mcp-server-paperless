@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-15T20:09:19Z'
-updated_date: '2026-12-15T21:53:14Z'
+updated_date: '2026-12-15T21:55:10Z'
 labels: []
 dependencies: []
 ordinal: 116000
@@ -59,6 +59,8 @@ Codex review (P2): Dependabot names a Docker image without its registry, so the 
 Owner (2026-12-15): raising the plugin manifests by hand is not acceptable. Added scripts/plugin_pin.py (tests first, seen red, 100 % covered), the recipe 'just plugin-pin' and the workflow plugin-pin.yml, which opens the pull request after a release and dispatches ci.yml for it (workflow_dispatch added to ci.yml). decision-117 was changed before it reached main. Not verifiable before the next release: that the workflow may open a pull request (repository setting 'Allow GitHub Actions to create and approve pull requests', not readable from this session) and that the dispatched checks satisfy the required checks.
 
 Owner (2026-12-15, second message): the merge shall not need him either. plugin-pin.yml now switches auto-merge on for its pull request; the gate is the branch protection of main (required checks, resolved conversations), never a direct or administrator merge. This replaces PLMCP-73's rule that a review precedes a plugin release; recorded in decision-117. Test first, seen red.
+
+After the merge of #209: its decision had taken the id decision-117, which #208 (OCR templates) had brought to main an hour earlier. The record is now decision-118 (created with the CLI, the duplicate file removed, decision-40 points to it, markers and comments renamed) and states the auto-merge. Follow-up pull request #211.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

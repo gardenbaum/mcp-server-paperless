@@ -1,4 +1,4 @@
-# Dependency updates (decision-117). One grouped pull request a week for the minor and patch
+# Dependency updates (decision-118). One grouped pull request a week for the minor and patch
 # updates of an ecosystem, majors one by one, each three days after its release at the earliest.
 # None of these pull requests merges by itself: the required checks run and the owner merges.
 # Not covered: the plugin manifests, which plugin-pin.yml raises after a release.

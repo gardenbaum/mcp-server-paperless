@@ -1,4 +1,4 @@
-"""Guards for the pull request that raises the plugin manifests after a release (decision-117).
+"""Guards for the pull request that raises the plugin manifests after a release (decision-118).
 
 ``scripts/plugin_pin.py`` is tested directly; the workflow is read as text and YAML. Nothing here
 pushes or opens a pull request: whether the workflow does is seen at the next release.
@@ -58,7 +58,7 @@ git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git
 OPEN = """\
 compare="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$BRANCH?expand=1"
 title="chore(plugin): pin mcp-server-paperless $VERSION"
-body="Raises version and pin of both plugin manifests to the release $VERSION (decision-117)."
+body="Raises version and pin of both plugin manifests to the release $VERSION (decision-118)."
 if ! gh pr create --base main --head "$BRANCH" --title "$title" --body "$body"; then
   echo "The branch is pushed, but the pull request could not be opened." >&2
   echo "Allow GitHub Actions to create pull requests, or open it yourself: $compare" >&2
@@ -68,7 +68,7 @@ gh workflow run ci.yml --ref "$BRANCH"
 gh pr merge "$BRANCH" --auto --squash
 """
 
-pytestmark = pytest.mark.decision("decision-117")
+pytestmark = pytest.mark.decision("decision-118")
 
 
 def mapping(value: object) -> dict[str, object]:

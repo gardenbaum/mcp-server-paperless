@@ -1,4 +1,4 @@
-"""Raise the release the plugin runs (decision-117): here, not in shell, to be tested.
+"""Raise the release the plugin runs (decision-118): here, not in shell, to be tested.
 
 The plugin in ``plugin/`` pins one release of this package, and its version is that release. After
 a release the workflow ``plugin-pin.yml`` runs this script and opens the pull request.
