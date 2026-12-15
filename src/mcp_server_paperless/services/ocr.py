@@ -200,9 +200,9 @@ class OcrService:
         """What ``zone`` reads on a document; nothing is written.
 
         Raises:
-            NotFound: No such document, or its file is missing.
+            NotFound: The file of the document is missing.
+            Validation: No such document (Paperless answers 400), or Paperless rejected the zone.
             PermissionDenied: The user may not view OCR templates or the document.
-            Validation: Paperless rejected the zone.
         """
         tested = OcrZone(
             name=TESTED,

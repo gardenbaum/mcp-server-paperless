@@ -1157,7 +1157,7 @@ ANNOTATIONS: Final[Mapping[str, ToolAnnotations]] = {
         title="Run zone OCR",
         read_only_hint=False,
         destructive_hint=True,
-        idempotent_hint=True,
+        idempotent_hint=False,
         open_world_hint=False,
     ),
 }

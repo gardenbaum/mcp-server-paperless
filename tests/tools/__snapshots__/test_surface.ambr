@@ -26673,7 +26673,7 @@
       }),
       'annotations': dict({
         'destructiveHint': True,
-        'idempotentHint': True,
+        'idempotentHint': False,
         'openWorldHint': False,
         'readOnlyHint': False,
         'title': 'Run zone OCR',
