@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-15T10:56:50Z'
-updated_date: '2026-12-15T19:38:32Z'
+updated_date: '2026-12-15T20:31:48Z'
 labels: []
 dependencies:
   - PLMCP-123
@@ -52,4 +52,6 @@ paperless-ngx 3.6.0 added OCR templates (/api/ocr_templates/ with CRUD, test-zon
 2026-12-15: The owner chose on the decision card "Darf ich bei OCR die kleinen Feld-Ausschlüsse wie bei Saved Views übernehmen?" the option "Ja, wie empfohlen": query:ordering of the template list, owner/set_permissions of templates, all/filters/excluded_documents of run_zone_ocr and query:version of run-zone-ocr are excluded (decision-117).
 Deliberate gate changes: tests/tools/test_toolset_budget.py INSTRUCTIONS_LIMIT 1474 -> 1505 and OVERVIEW_GUIDE_LIMIT 3229 -> 3427 (measured worst case with ocr, approved with the first card); DEFINITION limit unchanged. Surface snapshots updated for the seven new tools only. README coverage sentence no longer mentions open operations, since none are left. The schema guard lists the 200 answer of run-zone-ocr as wrong in the schema: a skipped run has no task_id.
 The E2E tests in tests/e2e/test_ocr.py run on GitHub before the release (e2e-full.yml), not locally.
+
+2026-12-15 independent review: no Critical or Important findings. Fixed: run_zone_ocr idempotent_hint false (like reprocess_documents); test_zone docstring names Validation for an unknown document. Deferred (minor, no test depends on them): sample_document cannot be reset to null by update_ocr_template; combine_formats keys custom_field_<id> are passed as given; the fake treats fuzzy matching like literal, checks only the year of a date format, and answers 403 for a hidden document in a single zone OCR run; duplicate zone names are compared case-sensitively as in the fake.
 <!-- SECTION:NOTES:END -->
