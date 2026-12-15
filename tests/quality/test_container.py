@@ -88,7 +88,7 @@ def instructions(text: str) -> list[str]:
 
 @pytest.mark.decision("decision-28")
 def test_every_base_image_is_pinned_by_digest() -> None:
-    """Without a comment above it since decision-117: Dependabot reads the reference itself."""
+    """Without a comment above it since decision-118: Dependabot reads the reference itself."""
     text = DOCKERFILE.read_text(encoding="utf-8")
     stages = {found["name"] for found in FROM.finditer(text) if found["name"]}
     external = [found for found in FROM.finditer(text) if found["ref"] not in stages]

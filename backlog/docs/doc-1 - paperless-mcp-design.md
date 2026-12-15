@@ -3,7 +3,7 @@ id: doc-1
 title: paperless-mcp design
 type: specification
 created_date: '2026-11-09T19:21:00Z'
-updated_date: '2026-12-15T20:13:08Z'
+updated_date: '2026-12-15T21:55:10Z'
 ---
 # mcp-server-paperless — Design
 
@@ -60,7 +60,7 @@ convention or memory.
   **httpx2**; this project uses httpx2 too (no `httpx`, no second HTTP library).
 - Python **3.14** baseline (`requires-python >=3.14`); CI also runs 3.15.
 - **Public** repository on GitHub (`gardenbaum/mcp-server-paperless`, personal account), CI on GitHub
-  Actions, dependency updates via Dependabot (decision-117). `main` is protected: changes land through one branch
+  Actions, dependency updates via Dependabot (decision-118). `main` is protected: changes land through one branch
   and one pull request per Backlog task, merge only with all required checks green.
 - Project management with **Backlog.md** only: this design is a Backlog document, decisions are
   Backlog decisions, the plan is Backlog tasks/milestones. No OpenSpec, no separate ADR folder.

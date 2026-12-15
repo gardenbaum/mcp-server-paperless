@@ -1,4 +1,4 @@
-"""Guards for the pull request that raises the plugin manifests after a release (decision-117).
+"""Guards for the pull request that raises the plugin manifests after a release (decision-118).
 
 ``scripts/plugin_pin.py`` is tested directly; the workflow is read as text and YAML. Nothing here
 pushes or opens a pull request: whether the workflow does is seen at the next release.
@@ -58,16 +58,17 @@ git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git
 OPEN = """\
 compare="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$BRANCH?expand=1"
 title="chore(plugin): pin mcp-server-paperless $VERSION"
-body="Raises version and pin of both plugin manifests to the release $VERSION (decision-117)."
+body="Raises version and pin of both plugin manifests to the release $VERSION (decision-118)."
 if ! gh pr create --base main --head "$BRANCH" --title "$title" --body "$body"; then
   echo "The branch is pushed, but the pull request could not be opened." >&2
   echo "Allow GitHub Actions to create pull requests, or open it yourself: $compare" >&2
   exit 1
 fi
 gh workflow run ci.yml --ref "$BRANCH"
+gh pr merge "$BRANCH" --auto --squash
 """
 
-pytestmark = pytest.mark.decision("decision-117")
+pytestmark = pytest.mark.decision("decision-118")
 
 
 def mapping(value: object) -> dict[str, object]:
@@ -275,6 +276,17 @@ def test_only_the_push_and_the_pull_request_step_have_the_token() -> None:
             assert env["GH_TOKEN"] == "${{ github.token }}"
         # No expression is pasted into a script: every value arrives through the environment.
         assert "${{" not in str(step.get("run", ""))
+
+
+def test_the_pull_request_merges_only_through_auto_merge_after_the_required_checks() -> None:
+    """Never a direct merge: `--auto` leaves it to the branch protection of main."""
+    merging = [line for script in scripts() for line in script.splitlines() if "merge" in line]
+
+    assert merging == [
+        'git merge-base --is-ancestor "$TAGGED_SHA" origin/main',
+        'gh pr merge "$BRANCH" --auto --squash',
+    ]
+    assert "--admin" not in WORKFLOW.read_text(encoding="utf-8")
 
 
 def test_ci_can_be_started_for_the_branch_the_workflow_pushes() -> None:

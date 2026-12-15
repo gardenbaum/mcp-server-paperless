@@ -2,7 +2,7 @@
 # dependencies and the project into a virtual environment, the base copies only that. The last stage,
 # runtime, is the default target and the published image; stdio is built by name (decision-38).
 # Both base images are pinned by digest; Dependabot bumps tag and digest together
-# (decision-117).
+# (decision-118).
 
 FROM ghcr.io/astral-sh/uv:0.13.9@sha256:d3b601f0c7b118bc1753febf7c41cc80981df678445e0254284eecf84db79a7d AS uv
 

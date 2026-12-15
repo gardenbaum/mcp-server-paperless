@@ -1,4 +1,4 @@
-"""Guards for the dependency updates (decision-117): Dependabot covers what is pinned.
+"""Guards for the dependency updates (decision-118): Dependabot covers what is pinned.
 
 The configuration is read as text and YAML; nothing here asks GitHub. Whether Dependabot opens its
 pull requests is seen on GitHub.
@@ -25,7 +25,7 @@ HISTORY = ("backlog/archive/", "backlog/decisions/", "backlog/tasks/", "docs/ven
 DIGEST = re.compile(r"^\s*(?:FROM|image:)\s+\S+@sha256:[0-9a-f]{64}", re.MULTILINE)
 VERSION_UPDATES = ["version-update:semver-major", "version-update:semver-minor"]
 
-pytestmark = pytest.mark.decision("decision-117")
+pytestmark = pytest.mark.decision("decision-118")
 
 
 def mapping(value: object) -> dict[str, object]:
