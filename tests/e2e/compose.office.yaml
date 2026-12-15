@@ -11,7 +11,7 @@ services:
       - "--chromium-allow-list=^file:///tmp/.*"
 
   tika:
-    image: apache/tika:3.3.1.0@sha256:90b7fa1dc018434075fce9e1d9b88b1e3d0ea6979d0cf86e116c79a8073ae973
+    image: apache/tika:4.3.0-1@sha256:12c38d08541b5cfc5b2da7c1da8f561444fefed96a34ced42d3241c98f073864
 
   paperless:
     depends_on:
