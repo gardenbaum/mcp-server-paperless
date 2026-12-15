@@ -525,9 +525,10 @@ def test_nothing_in_the_renovate_configuration_switches_the_rule_off() -> None:
 
 
 def test_renovate_never_merges_a_release_by_itself_and_takes_only_plain_versions() -> None:
-    """The bot's own configuration automerges; the last matching package rule wins."""
+    """The minor/patch rule automerges; the last matching package rule wins."""
     config = load(ROOT / "renovate.json")
-    last = mapping(cast("list[object]", config["packageRules"])[-1])
+    rules = [mapping(item) for item in cast("list[object]", config["packageRules"])]
+    last = rules[-1]
 
     assert last.pop("description")
     assert last == {
@@ -536,7 +537,10 @@ def test_renovate_never_merges_a_release_by_itself_and_takes_only_plain_versions
         # The manifests' patterns do not match 1.2.3.post1, so Renovate could not write it.
         "allowedVersions": r"/^\d+\.\d+\.\d+$/",
     }
-    assert ("automerge", True) not in settings_in(config)
+    # Only the general minor/patch rule merges by itself, and it is not the last rule.
+    merging = [rule for rule in rules[:-1] if rule.get("automerge") is True]
+    assert [rule.get("matchUpdateTypes") for rule in merging] == [["minor", "patch"]]
+    assert settings_in(config).count(("automerge", True)) == 1
 
 
 def test_renovate_follows_the_releases_on_pypi() -> None:
