@@ -893,8 +893,8 @@ IMPORTED: Final = {
     ),
     "eml_and_attachments": (
         "the mail itself and the files the rule takes from it are imported (again, if they were "
-        "before, unless Paperless rejects duplicates); as soon as the mail itself, or every one of "
-        "the files, is consumed, even if the other fails"
+        "before, unless Paperless rejects duplicates); once the mail itself and every one of the "
+        "files are consumed"
     ),
     "attachments": TAKEN,
 }
@@ -903,7 +903,7 @@ IMPORTED: Final = {
 @pytest.mark.parametrize("scope", IMPORTED)
 @pytest.mark.parametrize("status", ["FAILED", "PROCESSED_WO_CONSUMPTION", "SUCCESS"])
 async def test_when_the_rule_acts_follows_from_what_it_takes(scope: str, status: str) -> None:
-    """The mail itself and its attachments are queued apart, each with the action behind it."""
+    """3.6.1 queues every part of a mail together, the action and one record behind them."""
     setup = Setup()
     setup.rule(action="delete", consumption_scope=scope)
     setup.mail(status=status)

@@ -93,8 +93,9 @@ OTHERS: Final = (
     "Other records with the folder and uid of this mail keep it out until they are deleted too"
 )
 NO_LONGER: Final = "Once that no longer holds: "
-# What a rule imports of a mail, and when its action runs. The mail itself and its attachments are
-# queued apart, each with the action behind it.
+# What a rule imports of a mail, and when its action runs. Since 3.6.0 every part of a mail is
+# queued together, the action and one record behind them; a part that fails leaves a FAILED record
+# and no action (decision-119).
 IMPORTED: Final[Mapping[MailScope, str]] = {
     "attachments": (
         f"the files the rule takes from it are imported ({AGAIN.format('they were')}); if every "
@@ -103,8 +104,8 @@ IMPORTED: Final[Mapping[MailScope, str]] = {
     "eml": f"the mail itself is imported ({AGAIN.format('it was')}); if it is consumed",
     "eml_and_attachments": (
         "the mail itself and the files the rule takes from it are imported "
-        f"({AGAIN.format('they were')}); as soon as the mail itself, or every one of the files, is "
-        "consumed, even if the other fails"
+        f"({AGAIN.format('they were')}); once the mail itself and every one of the files are "
+        "consumed"
     ),
 }
 HIDDEN: Final = (
