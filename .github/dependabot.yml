@@ -57,7 +57,8 @@ updates:
         patterns: ["*"]
         update-types: [minor, patch]
 
-  # The recorder of the demo (`just demo`).
+  # The recorder of the demo (`just demo`). A major may change the tape language: a step of its
+  # own (decision-120).
   - package-ecosystem: docker
     directory: /docs/demo
     schedule:
@@ -69,13 +70,17 @@ updates:
       default-days: 3
     commit-message:
       prefix: "chore(deps)"
+    ignore:
+      - dependency-name: charmbracelet/vhs # named without the registry
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         patterns: ["*"]
         update-types: [minor, patch]
 
   # The services of the E2E stack. Paperless itself moves with the reference release and the
-  # vendored schema, never by a bot.
+  # vendored schema, never by a bot. Gotenberg, Tika and PostgreSQL take no major the compose
+  # files of the reference release do not ship yet (decision-120).
   - package-ecosystem: docker-compose
     directory: /tests/e2e
     schedule:
@@ -89,6 +94,12 @@ updates:
       prefix: "chore(deps)"
     ignore:
       - dependency-name: paperless-ngx/paperless-ngx # named without the registry
+      - dependency-name: gotenberg/gotenberg
+        update-types: ["version-update:semver-major"]
+      - dependency-name: apache/tika
+        update-types: ["version-update:semver-major"]
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         patterns: ["*"]

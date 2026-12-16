@@ -36,3 +36,7 @@ e2e-imap-containers.log
 e2e-duplicates-containers.log
 e2e-postgres-containers.log
 mutants/
+
+# Core dumps of crashing test children
+core
+core.[0-9]*

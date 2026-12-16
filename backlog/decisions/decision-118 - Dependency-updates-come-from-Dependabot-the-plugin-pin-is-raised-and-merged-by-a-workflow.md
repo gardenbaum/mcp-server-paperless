@@ -1,11 +1,12 @@
 ---
-updated_date: '2026-12-15T21:55:00Z'
+superseded_by: decision-120
+updated_date: '2026-12-16T10:11:34Z'
 id: decision-118
 title: >-
   Dependency updates come from Dependabot; the plugin pin is raised and merged
   by a workflow
 date: '2026-12-15T21:54:47Z'
-status: accepted
+status: superseded
 ---
 ## Context
 
