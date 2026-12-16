@@ -220,7 +220,7 @@ async def test_a_disabled_rule_fetches_nothing_also_without_the_record(
 async def test_a_mail_and_its_attachments_have_one_record(box: Mailbox, client: Connected) -> None:
     """T2 on 3.6.1: every part of a mail is queued together, with the action and one record behind.
 
-    Under 3.5.1 the mail and its attachments were two queues with a record each (decision-118).
+    Under 3.5.1 the mail and its attachments were two queues with a record each (decision-119).
     """
     rule = box.rule("flag", consumption_scope=3)
     uid = box.put("Both", {"a.txt": note()})
@@ -260,7 +260,7 @@ async def test_records_are_listed_in_the_order_asked_for(box: Mailbox, client: C
 async def test_a_mail_without_attachments_is_imported_itself_again(
     box: Mailbox, client: Connected
 ) -> None:
-    """On 3.6.1 the mail itself is the only part: one SUCCESS record (decision-118)."""
+    """On 3.6.1 the mail itself is the only part: one SUCCESS record (decision-119)."""
     rule = box.rule("flag", consumption_scope=3)
     uid = box.put("Alone")
 

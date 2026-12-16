@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T09:52:20Z'
-updated_date: '2026-12-16T09:52:27Z'
+updated_date: '2026-12-16T09:55:43Z'
 labels: []
 dependencies: []
 priority: high
@@ -22,8 +22,8 @@ The full E2E run 49759328808 before v0.6.0 failed in four IMAP tests (tests/e2e/
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 The refetch outcome of a record describes the 3.6.1 behaviour for every consumption scope: the rule acts only once every part is consumed
-- [ ] #2 A new decision supersedes decision-83 with the 3.6.1 behaviour of records
-- [ ] #3 The IMAP E2E tests describe 3.6.1 and pass in e2e-full.yml
+- [ ] #2 The IMAP E2E tests describe 3.6.1 and pass in e2e-full.yml
+- [ ] #3 A new decision records the 3.6.1 behaviour of records; the rules of decision-83 stand (decision-116: 3.6.1 governs)
 <!-- AC:END -->
 
 ## Definition of Done
@@ -46,3 +46,9 @@ The full E2E run 49759328808 before v0.6.0 failed in four IMAP tests (tests/e2e/
 3. decision-118 supersedes decision-83 (same rules, the 3.6.1 record behaviour).
 4. just check, PR, reviews, merge; e2e-full.yml on main.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-16: Verified against the upstream v3.6.1 source (src/paperless_mail/mail.py): _handle_message queues all consume tasks of a mail in one chord; apply_mail_action writes one SUCCESS record (FAILED if the action fails), error_callback one FAILED record via get_or_create; nothing to consume gives PROCESSED_WO_CONSUMPTION. The decision number is decision-119 (decision-118 was taken by PLMCP-125). Deliberate test changes: four IMAP E2E tests rewritten for one record per mail; the E2E pair-deletion test now takes the one record, since a fetch cannot make a pair on 3.6.1 (pairs stay covered in tests/services/test_processed_mail.py). Local: lint, format, pyright, service tests green; E2E runs on GitHub (e2e-full.yml) after the merge.
+<!-- SECTION:NOTES:END -->
