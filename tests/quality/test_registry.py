@@ -241,7 +241,8 @@ def test_only_v_tags_run_the_workflow() -> None:
     # Exact keys: no `env` or `defaults` can change what the scripts below do.
     assert set(flow) == {"name", "on", "permissions", "concurrency", "jobs"}
     assert flow["name"] == "MCP Registry"
-    assert mapping(flow["on"]) == {"push": {"tags": ["v*"]}}
+    # workflow_dispatch: release.yml starts it on the tag (decision-121).
+    assert mapping(flow["on"]) == {"push": {"tags": ["v*"]}, "workflow_dispatch": None}
     assert flow["permissions"] == {"contents": "read"}
     assert flow["concurrency"] == {
         "group": "registry-${{ github.ref }}",
@@ -264,8 +265,10 @@ def test_every_action_is_pinned_to_a_commit_with_a_version_comment() -> None:
 def test_the_prepare_job_gates_and_computes_the_version_without_an_oidc_token() -> None:
     rest = {key: value for key, value in job("prepare").items() if key != "steps"}
 
-    # Exact: no `if`, no `continue-on-error`, and no `permissions` (it inherits contents: read).
+    # Exact: no `continue-on-error` and no `permissions` (it inherits contents: read). The `if`
+    # keeps a dispatch on a branch named like a version from listing that branch (decision-121).
     assert rest == {
+        "if": "startsWith(github.ref, 'refs/tags/v')",
         "runs-on": "ubuntu-latest",
         "timeout-minutes": 25,
         "outputs": {"version": "${{ steps.version.outputs.version }}"},

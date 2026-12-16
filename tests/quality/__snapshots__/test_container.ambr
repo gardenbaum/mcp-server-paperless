@@ -111,7 +111,7 @@
         'timeout-minutes': 20,
       }),
       'e2e': dict({
-        'if': "github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')",
+        'if': "(github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/tags/v')",
         'permissions': dict({
           'actions': 'read',
         }),
@@ -138,7 +138,7 @@
         'timeout-minutes': 5,
       }),
       'publish': dict({
-        'if': "github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')",
+        'if': "(github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/tags/v')",
         'needs': list([
           'build',
           'e2e',
@@ -272,7 +272,7 @@
         'timeout-minutes': 30,
       }),
       'tag': dict({
-        'if': "github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')",
+        'if': "(github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/tags/v')",
         'needs': 'publish',
         'permissions': dict({
           'packages': 'write',
@@ -363,6 +363,7 @@
           'cron': '23 5 * * *',
         }),
       ]),
+      'workflow_dispatch': None,
     }),
     'permissions': dict({
       'contents': 'read',

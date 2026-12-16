@@ -20,7 +20,10 @@ WORKFLOW = ROOT / ".github" / "workflows" / "pypi.yml"
 DISTRIBUTION = "mcp-server-paperless"
 REPOSITORY = "https://github.com/gardenbaum/mcp-server-paperless"
 SHA_PIN = re.compile(r"^[\w./-]+@[0-9a-f]{40}$")
-TAG_GATE = "github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')"
+TAG_GATE = (
+    "(github.event_name == 'push' || github.event_name == 'workflow_dispatch') && "
+    "startsWith(github.ref, 'refs/tags/v')"
+)
 
 pytestmark = pytest.mark.decision("decision-32")
 
@@ -164,7 +167,8 @@ def test_only_v_tags_publish_and_pull_requests_only_build() -> None:
     trigger = mapping(workflow()["on"])
     pull_request = mapping(trigger["pull_request"])
 
-    assert set(trigger) == {"push", "pull_request"}
+    assert set(trigger) == {"push", "pull_request", "workflow_dispatch"}
+    assert trigger["workflow_dispatch"] is None  # release.yml starts it on the tag (decision-121)
     assert mapping(trigger["push"]) == {"tags": ["v*"]}
     assert set(pull_request) == {"branches", "paths"}
     assert pull_request["branches"] == ["main"]

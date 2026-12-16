@@ -1,0 +1,122 @@
+name: Release
+
+# Tags a release and starts its publication, by hand only (decision-121). A cloud session may start
+# workflows but not push a tag or create a GitHub Release, so this does both for it; the owner can
+# still tag by hand as before. Give the version tag (v1.2.3, v1.2.3-rc.1) and the full sha of the
+# commit on main that e2e-full.yml passed on (decision-112). The notes are
+# docs/releases/<version>.md on that commit.
+#
+# Every check runs before the tag: a refused release leaves nothing behind. A tag pushed with the
+# workflow token starts no workflow, so the last step starts the four that a pushed tag starts, on
+# the tag; their own gates (commit on main, passed live suite) apply as for a pushed tag. A tag
+# ruleset that limits who may create `v*` tags has to let GitHub Actions through.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version tag, like v1.2.3 or v1.2.3-rc.1"
+        required: true
+        type: string
+      commit:
+        description: "Full sha of the commit on main that e2e-full.yml passed on"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # push the tag and create the release
+      actions: write # start the publishing workflows on the tag
+    env:
+      VERSION: ${{ inputs.version }}
+      COMMIT: ${{ inputs.commit }}
+    steps:
+      - name: Require a version tag and a full commit sha
+        run: |
+          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(a|b|rc)\.?[0-9]+)?$ ]]; then
+            echo "::error::$VERSION is no version tag like v1.2.3 or v1.2.3-rc.1" >&2
+            exit 1
+          fi
+          if [[ ! "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::$COMMIT is no full commit sha" >&2
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit }}
+          fetch-depth: 0 # the ancestry check below needs the history of main
+          persist-credentials: false
+
+      - name: Require the commit to be on main
+        run: |
+          git fetch --no-tags origin '+refs/heads/main:refs/remotes/origin/main'
+          git merge-base --is-ancestor "$COMMIT" origin/main
+
+      - name: Require the tag not to exist
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/$VERSION"; then
+            echo "::error::the tag $VERSION exists already" >&2
+            exit 1
+          fi
+
+      - name: Require the release notes on the commit
+        run: |
+          if [[ ! -s "docs/releases/$VERSION.md" ]]; then
+            echo "::error::docs/releases/$VERSION.md is missing or empty on $COMMIT" >&2
+            exit 1
+          fi
+
+      - name: Require a passed live suite on the commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # Not `--status success`: with a commit GitHub's filter finds no run.
+          passed="$(gh run list --workflow e2e-full.yml --commit "$COMMIT" --limit 100 \
+            --json conclusion --jq 'map(select(.conclusion == "success")) | length')"
+          if [[ "$passed" -lt 1 ]]; then
+            echo "::error::no passed run of e2e-full.yml on $COMMIT" >&2
+            exit 1
+          fi
+
+      - name: Tag the commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag --annotate "$VERSION" --message "$VERSION" "$COMMIT"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            "refs/tags/$VERSION"
+
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          prerelease=()
+          if [[ "$VERSION" == *-* ]]; then
+            prerelease=(--prerelease)
+          fi
+          gh release create "$VERSION" --verify-tag --title "$VERSION" \
+            --notes-file "docs/releases/$VERSION.md" "${prerelease[@]}"
+
+      - name: Start the publishing workflows on the tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for flow in pypi.yml image.yml registry.yml plugin-pin.yml; do
+            gh workflow run "$flow" --ref "$VERSION"
+          done

@@ -2,10 +2,13 @@ name: PyPI
 
 # Python package mcp-server-paperless on PyPI (decision-33). Separate from ci.yml and not a
 # required check: it never slows a merge. Pull requests that touch the package build the sdist and
-# the wheel and smoke-test the wheel without uploading anything. Only a pushed version tag (v*)
-# publishes, from the `publish` job, by Trusted Publishing: PyPI trusts this workflow file in the
-# `pypi` environment through GitHub's OIDC token, so no API token exists anywhere.
+# the wheel and smoke-test the wheel without uploading anything. Only a version tag (v*), pushed or
+# started on by release.yml (decision-121), publishes, from the `publish` job, by Trusted
+# Publishing: PyPI trusts this workflow file in the `pypi` environment through GitHub's OIDC
+# token, so no API token exists anywhere.
 on:
+  # release.yml starts it on the tag: a tag pushed with the workflow token starts no workflow.
+  workflow_dispatch:
   push:
     tags: ["v*"]
   pull_request:
@@ -76,7 +79,7 @@ jobs:
   # Version tags only: the whole live suite (e2e-full.yml) has passed on the tagged commit, else
   # nothing is published (decision-112). Dispatch it on main, wait for it, then push the tag.
   e2e:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -101,7 +104,7 @@ jobs:
   # environment (tags `v*` only, optionally a required reviewer).
   publish:
     needs: [build, e2e]
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:

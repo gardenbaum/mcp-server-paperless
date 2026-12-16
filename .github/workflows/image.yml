@@ -6,6 +6,8 @@ name: Image
 # to GHCR, from the `publish` and `tag` jobs, the only ones allowed to write packages. Nothing
 # publishes on a branch or a pull request.
 on:
+  # release.yml starts it on the tag: a tag pushed with the workflow token starts no workflow.
+  workflow_dispatch:
   # Daily on main: Debian fixes reach the build cache, and a new finding of the scan shows up within
   # a day even when nothing is merged. Only the build job runs; nothing is published.
   schedule:
@@ -121,7 +123,7 @@ jobs:
   # Version tags only: the whole live suite (e2e-full.yml) has passed on the tagged commit, else
   # nothing is published (decision-112). Dispatch it on main, wait for it, then push the tag.
   e2e:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -148,7 +150,7 @@ jobs:
   # tags, and a protected environment for this job.
   publish:
     needs: [build, e2e]
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/tags/v')
     # Each platform on a runner of its own: no emulation, and the smoke test runs the real thing.
     strategy:
       matrix:
@@ -248,7 +250,7 @@ jobs:
   # Runs only when every platform was pushed, scanned and smoke-tested.
   tag:
     needs: publish
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
