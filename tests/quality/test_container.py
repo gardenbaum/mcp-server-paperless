@@ -30,7 +30,10 @@ ANY_FROM = re.compile(r"^\s*FROM\b", re.MULTILINE | re.IGNORECASE)
 DIGEST = re.compile(r"@sha256:[0-9a-f]{64}$")
 SHA_PIN = re.compile(r"^[\w./-]+@[0-9a-f]{40}$")
 JOBS = ("build", "e2e", "publish", "tag")
-TAG_GATE = "github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')"
+TAG_GATE = (
+    "(github.event_name == 'push' || github.event_name == 'workflow_dispatch') && "
+    "startsWith(github.ref, 'refs/tags/v')"
+)
 COPY_SOURCES = {
     "pyproject.toml",
     "uv.lock",
@@ -238,7 +241,7 @@ def test_the_workflow_never_runs_untrusted_code_with_privileges() -> None:
     flow = workflow()
 
     # The daily schedule runs on main, like a push to it.
-    assert set(mapping(flow["on"])) == {"schedule", "push", "pull_request"}
+    assert set(mapping(flow["on"])) == {"schedule", "push", "pull_request", "workflow_dispatch"}
     assert "pull_request_target" not in text
     assert "workflow_run" not in text
     assert flow["permissions"] == {"contents": "read"}

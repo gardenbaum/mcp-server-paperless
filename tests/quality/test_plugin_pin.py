@@ -220,7 +220,8 @@ def test_the_raise_command_refuses_a_version_that_is_not_plain(tmp_path: Path) -
 def test_the_workflow_runs_only_on_version_tags() -> None:
     loaded = workflow()
 
-    assert loaded["on"] == {"push": {"tags": ["v*"]}}
+    # workflow_dispatch: release.yml starts it on the tag (decision-121).
+    assert loaded["on"] == {"push": {"tags": ["v*"]}, "workflow_dispatch": None}
     assert "pull_request_target" not in WORKFLOW.read_text(encoding="utf-8")
     assert loaded["permissions"] == {"contents": "read"}
 

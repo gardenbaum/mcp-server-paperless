@@ -241,7 +241,8 @@ def test_only_v_tags_run_the_workflow() -> None:
     # Exact keys: no `env` or `defaults` can change what the scripts below do.
     assert set(flow) == {"name", "on", "permissions", "concurrency", "jobs"}
     assert flow["name"] == "MCP Registry"
-    assert mapping(flow["on"]) == {"push": {"tags": ["v*"]}}
+    # workflow_dispatch: release.yml starts it on the tag (decision-121).
+    assert mapping(flow["on"]) == {"push": {"tags": ["v*"]}, "workflow_dispatch": None}
     assert flow["permissions"] == {"contents": "read"}
     assert flow["concurrency"] == {
         "group": "registry-${{ github.ref }}",
