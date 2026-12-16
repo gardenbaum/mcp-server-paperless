@@ -33,12 +33,28 @@ if TYPE_CHECKING:
 REPLAY_SECONDS = 0.1  # a call that waits for a task Paperless never finishes is given up
 
 
+# Adapter tests the derivation does without: their child processes measure the memory of hostile
+# compressed answers, which takes minutes, and the derived page is the same without them (a
+# test of this module compares it with docs/api-coverage.md).
+LEFT_OUT = ("tests/adapter/test_compressed_streams.py",)
+
+
 def _run(root: Path, folder: str) -> None:
     """Run the tests of `folder` in this process; the ambient options of the outer run stay out."""
     ambient = os.environ.pop("PYTEST_ADDOPTS", None)
+    ignored = [f"--ignore={root / path}" for path in LEFT_OUT]
     try:
         code = pytest.main(
-            [str(root / folder), "-q", "-p", "no:cacheprovider", "--no-cov", "--rootdir", str(root)]
+            [
+                str(root / folder),
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "--no-cov",
+                "--rootdir",
+                str(root),
+                *ignored,
+            ]
         )
     finally:
         if ambient is not None:
