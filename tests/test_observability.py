@@ -17,7 +17,7 @@ import pytest
 from fakes.paperless import FakePaperless, seeded
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
-from fastmcp.server.transforms import Transform
+from fastmcp.server.transforms import GetResourceTemplateNext, Transform
 from harness import FailsAfterProbe, admin, serve
 from mcp import MCPError
 from pydantic import ValidationError as PydanticValidationError
@@ -45,6 +45,8 @@ from mcp_server_paperless.tools._shared import boundary
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
+    from fastmcp.resources import ResourceTemplate
+    from fastmcp.utilities.versions import VersionSpec
     from starlette.types import Message, Receive, Scope, Send
 
 pytestmark = pytest.mark.anyio
@@ -576,10 +578,22 @@ async def test_the_failure_of_a_resource_carries_a_request_id(
 
 
 class NoTemplates(Transform):
-    """A catalogue that cannot look a template up."""
+    """A catalogue that cannot look a template up once the read has reached the middleware.
+
+    FastMCP looks the template up itself before the middleware (since 4.2.9); that lookup must
+    pass, or the read fails before the middleware runs and nothing of this server is tested.
+    """
 
     @override
-    async def get_resource_template(self, *_: object, **__: object) -> Never:
+    async def get_resource_template(
+        self,
+        uri: str,
+        call_next: GetResourceTemplateNext,
+        *,
+        version: VersionSpec | None = None,
+    ) -> ResourceTemplate | None:
+        if observability.request_id.get() is None:
+            return await call_next(uri, version=version)
         raise RuntimeError(CONTENT)
 
 
