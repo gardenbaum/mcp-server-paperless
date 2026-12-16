@@ -98,8 +98,10 @@ async def test_the_environment_selects_the_tools_over_stdio(stack: Stack) -> Non
     }
     # `all` adds the toolsets that are off by default: of versions, trash, sharing, permissions,
     # mail, workflows, bulk, tasks and admin only the listings and reads are read-only, of views the
-    # listing and the read (running a view is in core, decision-34).
+    # listing and the read (running a view is in core, decision-34), of ocr the listing, the read
+    # and the zone test (decision-117).
     views = {"list_saved_views", "get_saved_view"}
+    ocr = {"list_ocr_templates", "get_ocr_template", "test_ocr_zone"}
     mail = {
         *("list_mail_accounts", "get_mail_account", "list_mail_rules", "get_mail_rule"),
         *("list_processed_mail", "get_processed_mail", "explain_mail_import"),
@@ -123,7 +125,7 @@ async def test_the_environment_selects_the_tools_over_stdio(stack: Stack) -> Non
         *("get_task_overview", "get_system_report"),
     }
     listings |= mail | admin | {"paperless_api_get"}
-    assert read_only == (default - writing) | listings | views
+    assert read_only == (default - writing) | listings | views | ocr
     assert trimmed == default - {"get_task", "list_taxonomy"}
 
 
