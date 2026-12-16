@@ -3,7 +3,7 @@
 # paperless-ngx 3.5.1 name (docker/compose/docker-compose.sqlite-tika.yml), pinned by digest.
 services:
   gotenberg:
-    image: gotenberg/gotenberg:8.38.0@sha256:c36cdd730893e3941d27a196ff8b68675e473642d067ec7ee3668b9adaa37b75
+    image: gotenberg/gotenberg:8.40.0@sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
     # As upstream: an e-mail must not load external content or run scripts.
     command:
       - "gotenberg"
@@ -11,7 +11,7 @@ services:
       - "--chromium-allow-list=^file:///tmp/.*"
 
   tika:
-    image: apache/tika:3.3.1.0@sha256:90b7fa1dc018434075fce9e1d9b88b1e3d0ea6979d0cf86e116c79a8073ae973
+    image: apache/tika:3.4.0.0@sha256:9f3e5bb9da4229a971a4839416b3204499f20668ee834fa741a6a7504bbea7bf
 
   paperless:
     depends_on:
