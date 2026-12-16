@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T21:35:33Z'
-updated_date: '2026-12-16T21:35:50Z'
+updated_date: '2026-12-16T21:50:43Z'
 labels:
   - e2e
   - dependencies
@@ -39,3 +39,9 @@ The compose files of paperless-ngx 3.6.1 (the reference release, decision-116) s
 1. Pin postgres:18-alpine by its index digest in the overlay (PG 18 moved PGDATA to /var/lib/postgresql/18/docker; the overlay mounts no volume, so nothing else changes).
 2. No local live run (doc-2): the e2e-postgres job of e2e-full on main before v0.6.1 is the evidence.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Merged in #241; the e2e-postgres job of e2e-full on the v0.6.1 commit is the evidence for AC 2.
+<!-- SECTION:NOTES:END -->
