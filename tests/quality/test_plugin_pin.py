@@ -224,6 +224,8 @@ def test_the_workflow_runs_only_on_version_tags() -> None:
     assert loaded["on"] == {"push": {"tags": ["v*"]}, "workflow_dispatch": None}
     assert "pull_request_target" not in WORKFLOW.read_text(encoding="utf-8")
     assert loaded["permissions"] == {"contents": "read"}
+    # A dispatch on a branch named like a version must not pin that branch (decision-121).
+    assert mapping(mapping(loaded["jobs"])["pin"])["if"] == "startsWith(github.ref, 'refs/tags/v')"
 
 
 def test_the_job_may_push_a_branch_open_a_pull_request_and_start_ci_and_nothing_more() -> None:

@@ -265,8 +265,10 @@ def test_every_action_is_pinned_to_a_commit_with_a_version_comment() -> None:
 def test_the_prepare_job_gates_and_computes_the_version_without_an_oidc_token() -> None:
     rest = {key: value for key, value in job("prepare").items() if key != "steps"}
 
-    # Exact: no `if`, no `continue-on-error`, and no `permissions` (it inherits contents: read).
+    # Exact: no `continue-on-error` and no `permissions` (it inherits contents: read). The `if`
+    # keeps a dispatch on a branch named like a version from listing that branch (decision-121).
     assert rest == {
+        "if": "startsWith(github.ref, 'refs/tags/v')",
         "runs-on": "ubuntu-latest",
         "timeout-minutes": 25,
         "outputs": {"version": "${{ steps.version.outputs.version }}"},

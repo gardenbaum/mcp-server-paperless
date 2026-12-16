@@ -22,7 +22,7 @@ PUBLISHING = ("pypi.yml", "image.yml", "registry.yml", "plugin-pin.yml")
 # The scripts the workflow must run, word for word and in this order: one `|| true` would disarm
 # a check.
 INPUTS = """\
-if [[ ! "$VERSION" =~ ^v[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+if [[ ! "$VERSION" =~ ^v[0-9]+\\.[0-9]+\\.[0-9]+(-(a|b|rc)\\.?[0-9]+)?$ ]]; then
   echo "::error::$VERSION is no version tag like v1.2.3 or v1.2.3-rc.1" >&2
   exit 1
 fi
@@ -190,3 +190,29 @@ def test_the_release_notes_are_kept_in_the_repository() -> None:
 
     assert notes
     assert all(re.fullmatch(r"v\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?\.md", name) for name in notes)
+
+
+@pytest.mark.parametrize(
+    ("version", "valid"),
+    [
+        ("v1.2.3", True),
+        ("v10.0.12", True),
+        ("v1.2.3-rc.1", True),
+        ("v1.2.3-a1", True),
+        ("v1.2.3-b.2", True),
+        # pypi.yml and registry.yml refuse these: the tag and release must not exist either.
+        ("v1.2.3-foo", False),
+        ("v1.2.3-rc.x", False),
+        ("v1.2.3.post1", False),
+        ("1.2.3", False),
+        ("v1.2", False),
+    ],
+)
+def test_only_a_version_the_publishing_workflows_take_passes_the_inputs(
+    version: str, *, valid: bool
+) -> None:
+    # The pattern is plain ERE: bash's =~ and Python's re read it the same way.
+    pattern = re.search(r"=~ (\S+) \]\]", INPUTS)
+    assert pattern is not None
+
+    assert (re.fullmatch(pattern.group(1), version) is not None) is valid
