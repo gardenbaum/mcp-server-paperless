@@ -42,7 +42,7 @@ jobs:
     steps:
       - name: Require a version tag and a full commit sha
         run: |
-          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(a|b|rc)\.?[0-9]+)?$ ]]; then
             echo "::error::$VERSION is no version tag like v1.2.3 or v1.2.3-rc.1" >&2
             exit 1
           fi
