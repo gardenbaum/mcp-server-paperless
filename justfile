@@ -189,6 +189,29 @@ test-files:
     uv run pytest --numprocesses auto --dist loadgroup --no-cov \
         tests/quality tests/test_decisions.py tests/tools/test_tools_doc.py
 
+# Run one shard of the unit tests, e.g. `just test-shard 1/2` (CI's `tests` jobs, decision-124):
+# every N-th test, a test's `xdist_group` on one shard. Writes .coverage for `cov-combine`; the
+# coverage gates apply only to all shards together.
+test-shard shard:
+    uv run pytest --numprocesses auto --dist loadgroup --cov --cov-report= --cov-fail-under=0 \
+        --unit-shard {{shard}}
+
+# Combine the coverage data of all `count` shards and apply the gates of `cov-diff` to it: 95 %
+# overall, 100 % of the lines changed against `base`. Fails when a shard's data is missing.
+cov-combine base count *files:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    found=0
+    for file in {{files}}; do [[ -f "$file" ]] && found=$((found + 1)); done
+    if (( found != {{count}} )); then
+        echo "cov-combine: coverage of $found of {{count}} test shards; a shard failed" >&2
+        exit 1
+    fi
+    uv run coverage combine {{files}}
+    uv run coverage report --skip-covered
+    uv run coverage xml
+    uv run diff-cover coverage.xml --compare-branch={{base}} --fail-under=100 --include-untracked
+
 # Require 100 % coverage on the lines changed against `base` (CI passes origin/main).
 cov-diff base="main": test
     uv run diff-cover coverage.xml --compare-branch={{base}} --fail-under=100 --include-untracked
