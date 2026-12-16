@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T16:09:37Z'
-updated_date: '2026-12-16T16:09:54Z'
+updated_date: '2026-12-16T16:24:04Z'
 labels:
   - ci
 dependencies: []
@@ -32,3 +32,11 @@ After PLMCP-128 the parallel unit tests take 14-16 min of CPU-bound work on a 4-
 - [ ] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
 - [ ] #4 Merged to main through the task's own pull request
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Measured locally with -n 4 and junit (2026-12-16): 3293 test-seconds (55 CPU-min) over 4 workers, wall 14 min: the parallel run is CPU-bound and balanced. Biggest single item: test_api_coverage derivation 229 s, 136 s of it re-running tests/adapter/test_compressed_streams.py (child processes that measure memory). derive() now leaves that module out; the derived page is unchanged (the docs comparison passes), test_api_coverage 229 s -> ~70 s.
+The next biggest (toolset budget worst case 66 s, instance-reader guide 4x35-45 s, shard union 55 s) are exhaustive by design; making them cheaper would check less, so they stay.
+Shard weights: median of three e2e-full runs (decision-123); predicted slowest shard 668/587/851 s instead of 817/736/994 s.
+<!-- SECTION:NOTES:END -->
