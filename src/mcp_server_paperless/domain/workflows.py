@@ -80,7 +80,7 @@ type PartKind = Literal["triggers", "actions"]
 type FieldShape = Literal["one", "list", "text", "flag", "number", "json"]
 
 
-class Field_(NamedTuple):  # noqa: N801 -- a field of a trigger or action; Field is pydantic's
+class Field_(NamedTuple):  # a field of a trigger or action; Field is pydantic's
     """How one setting maps from the name a caller uses to Paperless's name.
 
     ``kind`` is the taxonomy kind whose objects the value names (by name or id), if any.

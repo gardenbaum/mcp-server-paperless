@@ -20,7 +20,7 @@ from contextvars import ContextVar
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Final, cast, override
 
-from fastmcp.exceptions import FastMCPError, NotFoundError
+from fastmcp.exceptions import FastMCPError, NotFoundError, ValidationError
 from fastmcp.server.dependencies import get_http_request
 from fastmcp.server.middleware import CallNext, Middleware, MiddlewareContext
 from fastmcp.tools import InputRequiredToolResult
@@ -286,13 +286,18 @@ class CallLogging(Middleware):
         """Log a resource that could not be read by its name, without its address.
 
         The boundary raises from None: what it handled is the context, and at fault is the caller
-        or Paperless (INFO) if that is a domain error, else this server (ERROR).
+        or Paperless (INFO) if that is a domain error, else this server (ERROR). FastMCP refuses an
+        argument it cannot convert with its own ValidationError, also from None (since 4.2.9): the
+        caller is at fault, and the conversion it gave up is not the cause.
         """
         token = request_id.set(_http_request_id() or uuid.uuid4().hex)
         try:
             return await call_next(context)
         except Exception as error:
-            cause = error.__cause__ or error.__context__ or error
+            if isinstance(error, ValidationError):
+                cause: BaseException = error
+            else:
+                cause = error.__cause__ or error.__context__ or error
             bug = error.__cause__ is None and not isinstance(
                 cause, PaperlessMcpError | FastMCPError | NotFoundError
             )

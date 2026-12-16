@@ -1,4 +1,4 @@
-"""Guards for the dependency updates (decision-118): Dependabot covers what is pinned.
+"""Guards for the dependency updates (decision-118, decision-120): Dependabot covers what is pinned.
 
 The configuration is read as text and YAML; nothing here asks GitHub. Whether Dependabot opens its
 pull requests is seen on GitHub.
@@ -24,8 +24,11 @@ HIDDEN = {".github", ".claude-plugin", ".cursor-plugin"}
 HISTORY = ("backlog/archive/", "backlog/decisions/", "backlog/tasks/", "docs/vendor/")
 DIGEST = re.compile(r"^\s*(?:FROM|image:)\s+\S+@sha256:[0-9a-f]{64}", re.MULTILINE)
 VERSION_UPDATES = ["version-update:semver-major", "version-update:semver-minor"]
+MAJOR = ["version-update:semver-major"]
+# The services the compose files of the reference release ship; they move with that release.
+REFERENCE_SERVICES = ("gotenberg/gotenberg", "apache/tika", "postgres")
 
-pytestmark = pytest.mark.decision("decision-118")
+pytestmark = [pytest.mark.decision("decision-118"), pytest.mark.decision("decision-120")]
 
 
 def mapping(value: object) -> dict[str, object]:
@@ -121,12 +124,21 @@ def test_nothing_switches_an_entry_off() -> None:
         assert "exclude-paths" not in entry
 
 
-def test_only_the_python_and_the_paperless_image_are_held_back() -> None:
-    """Python follows its digest only; Paperless moves with the reference release."""
+def test_only_the_python_the_paperless_and_the_reference_images_are_held_back() -> None:
+    """Python follows its digest only; Paperless moves with the reference release.
+
+    The services its compose files ship (Gotenberg, Tika, PostgreSQL) and the demo recorder
+    take minor and patch updates only: a major is a step of its own (decision-120).
+    """
     assert ignored("docker", "/") == {"python": VERSION_UPDATES}
     # Dependabot names an image without its registry (ghcr.io).
-    assert ignored("docker-compose", "/tests/e2e") == {"paperless-ngx/paperless-ngx": None}
-    for ecosystem, directory in covered() - {("docker", "/"), ("docker-compose", "/tests/e2e")}:
+    assert ignored("docker-compose", "/tests/e2e") == {
+        "paperless-ngx/paperless-ngx": None,
+        **dict.fromkeys(REFERENCE_SERVICES, MAJOR),
+    }
+    assert ignored("docker", "/docs/demo") == {"charmbracelet/vhs": MAJOR}
+    held = {("docker", "/"), ("docker-compose", "/tests/e2e"), ("docker", "/docs/demo")}
+    for ecosystem, directory in covered() - held:
         assert ignored(ecosystem, directory) == {}
 
 
