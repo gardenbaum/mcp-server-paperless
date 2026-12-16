@@ -176,9 +176,18 @@ imports:
 deps:
     uv run deptry src
 
-# Run the tests with branch coverage (fails below 95 %); writes coverage.xml for cov-diff.
-test:
-    uv run pytest --cov --cov-report=term-missing --cov-report=xml
+# Run the tests with branch coverage (fails below 95 %); writes coverage.xml for cov-diff. They run
+# in parallel, one worker per CPU (pytest-xdist); a module whose fixture is costly keeps to one
+# worker (`xdist_group`). Serially the suite took about 30 minutes on a CI runner.
+# `just test -n 0` runs it in one process.
+test *args:
+    uv run pytest --numprocesses auto --dist loadgroup --cov --cov-report=term-missing --cov-report=xml {{args}}
+
+# Run only the tests that read the repository's files rather than run its code: what CI runs for a
+# pull request that changes no code (scripts/ci_scope.py, decision-122). No coverage: no code changed.
+test-files:
+    uv run pytest --numprocesses auto --dist loadgroup --no-cov \
+        tests/quality tests/test_decisions.py tests/tools/test_tools_doc.py
 
 # Require 100 % coverage on the lines changed against `base` (CI passes origin/main).
 cov-diff base="main": test

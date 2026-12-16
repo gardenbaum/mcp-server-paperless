@@ -54,6 +54,18 @@ jobs:
       - name: Sync dependencies
         run: uv sync --locked
 
+      # A pull request that changes no code runs only the tests that read files (decision-122):
+      # `all` or `files`, from the paths it changes against its base. Every push to main runs all.
+      - name: Scope of the tests
+        id: scope
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          scope="$(git diff --name-only "$BASE"...HEAD | uv run python scripts/ci_scope.py)"
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "Tests of this pull request: $scope"
+
       # The recipes of `just check`, one step each; keep in step with the justfile.
       - run: just lock-check
       - run: just lint
@@ -63,10 +75,14 @@ jobs:
       - run: just deps
       - run: just secrets
       # A disk that is really full, for the tests of saved downloads (decision-45).
-      - run: sudo mkdir /mnt/full-disk && sudo mount -t tmpfs -o size=8m,mode=1777 tmpfs /mnt/full-disk
+      - if: steps.scope.outputs.scope != 'files'
+        run: sudo mkdir /mnt/full-disk && sudo mount -t tmpfs -o size=8m,mode=1777 tmpfs /mnt/full-disk
       - run: just cov-diff origin/main
+        if: steps.scope.outputs.scope != 'files'
         env:
           PAPERLESS_MCP_FULL_DISK: /mnt/full-disk
+      - run: just test-files
+        if: steps.scope.outputs.scope == 'files'
 
   # The renderer's process limits have a Windows part (memory is read through kernel32): the tests
   # of rendering/ run there too, with the real child process (decision-42). Not a required check.
