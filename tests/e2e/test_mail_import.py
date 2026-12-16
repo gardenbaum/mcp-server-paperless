@@ -23,7 +23,7 @@ from ratelimit import LimitingTransport, RateLimit
 from e2e.echo_server import FORGED, echo_server
 from e2e.echo_server import HOST as ECHO
 from e2e.helpers import API_VERSION, in_container, num, obj, parse, results
-from e2e.mailbox import BROKEN, PASSWORD, Mailbox, note, wait
+from e2e.mailbox import BROKEN, PASSWORD, Mailbox, note
 from e2e.uploading import Scope
 from mcp_server_paperless.domain.urls import ANSWER_NOT_SHOWN
 from mcp_server_paperless.paperless.auth import StaticTokenProvider
@@ -217,24 +217,24 @@ async def test_a_disabled_rule_fetches_nothing_also_without_the_record(
     assert box.records(rule, 0) == []
 
 
-async def test_a_mail_with_two_records_is_blocked_by_either(
-    box: Mailbox, client: Connected
-) -> None:
-    """T2: the mail and its attachments are two queues with a record each."""
+async def test_a_mail_and_its_attachments_have_one_record(box: Mailbox, client: Connected) -> None:
+    """T2 on 3.6.1: every part of a mail is queued together, with the action and one record behind.
+
+    Under 3.5.1 the mail and its attachments were two queues with a record each (decision-118).
+    """
     rule = box.rule("flag", consumption_scope=3)
     uid = box.put("Both", {"a.txt": note()})
 
     assert box.fetch() == 2
-    rows = box.records(rule, 2)
-    assert {row["uid"] for row in rows} == {uid}
-    shown = await record(client, rows[0])
-    assert f"until they are deleted too: {rows[1]['id']}. " in str(shown["refetch"])
+    [row] = box.records(rule, 1)
+    assert (row["uid"], row["status"]) == (uid, "SUCCESS")
+    assert FLAGGED in box.flags(uid)
+    shown = await record(client, row)
+    assert "until they are deleted too" not in str(shown["refetch"])
     box.unflag(uid, FLAGGED)
-    box.forget(num(rows[0]["id"]))
-    assert box.fetch() == 0
-    box.forget(num(rows[1]["id"]))
+    box.forget(num(row["id"]))
     assert box.fetch() == 2
-    assert len(box.records(rule, 2)) == 2
+    assert len(box.records(rule, 1)) == 1
 
 
 async def test_records_are_listed_in_the_order_asked_for(box: Mailbox, client: Connected) -> None:
@@ -260,38 +260,37 @@ async def test_records_are_listed_in_the_order_asked_for(box: Mailbox, client: C
 async def test_a_mail_without_attachments_is_imported_itself_again(
     box: Mailbox, client: Connected
 ) -> None:
-    """The mail is queued before its attachments are looked at: SUCCESS and "no consumption"."""
+    """On 3.6.1 the mail itself is the only part: one SUCCESS record (decision-118)."""
     rule = box.rule("flag", consumption_scope=3)
     uid = box.put("Alone")
 
     assert box.fetch() == 1
-    rows = box.records(rule, 2)
-    assert {row["status"] for row in rows} == {"SUCCESS", "PROCESSED_WO_CONSUMPTION"}
+    [row] = box.records(rule, 1)
+    assert row["status"] == "SUCCESS"
     assert FLAGGED in box.flags(uid)
-    [empty] = [row for row in rows if row["status"] == "PROCESSED_WO_CONSUMPTION"]
-    said = str((await record(client, empty))["refetch"])
+    said = str((await record(client, row))["refetch"])
     assert "the mail itself and the files the rule takes from it are imported" in said
     box.unflag(uid, FLAGGED)
-    box.forget(*(num(row["id"]) for row in rows))
+    box.forget(num(row["id"]))
     assert box.fetch() == 1
-    _ = box.records(rule, 2)
+    _ = box.records(rule, 1)
     assert FLAGGED in box.flags(uid)
     assert len(box.documents("Alone")) == 2
 
 
-async def test_the_rule_acts_when_the_mail_is_imported_although_its_file_fails(
+async def test_the_rule_does_not_act_when_a_file_of_the_mail_fails(
     box: Mailbox, client: Connected
 ) -> None:
-    """The mail itself and its attachments are queued apart, each with the action behind it."""
+    """On 3.6.1 the action waits for every part: one that fails leaves a FAILED record only."""
     rule = box.rule("flag", consumption_scope=3)
     uid = box.put("Half", {"broken.pdf": BROKEN})
 
     assert box.fetch() == 2
-    [row, *_] = box.records(rule, count=None)
-    # The first record can be that of the file that fails; the mail itself is imported after it.
-    _ = wait("the rule to act", lambda: FLAGGED in box.flags(uid) or None)
+    [row] = box.records(rule, 1)
+    assert row["status"] == "FAILED"
+    assert FLAGGED not in box.flags(uid)
     said = str((await record(client, row))["refetch"])
-    assert "as soon as the mail itself, or every one of the files, is consumed" in said
+    assert "once the mail itself and every one of the files are consumed" in said
     assert len(box.documents("Half")) == 1
 
 
@@ -1072,21 +1071,20 @@ async def test_a_failed_mail_is_taken_again_after_the_tool_deleted_its_record(
 
 
 @pytest.mark.decision("decision-83")
-async def test_a_record_of_a_pair_names_the_one_that_keeps_the_mail_out(
+async def test_the_one_record_of_a_mail_names_no_other_that_keeps_it_out(
     box: Mailbox, client: Connected
 ) -> None:
+    """3.6.1 writes no pair for a mail and its attachments; pairs are covered by the services."""
     rule = box.rule("flag", consumption_scope=3)
     _ = box.put("Pair", {"a.txt": note()})
     assert box.fetch() == 2
-    first, second = box.records(rule, 2)
+    [only] = box.records(rule, 1)
 
-    one = await call(client, "delete_processed_mail", mail_ids=[first["id"]], dry_run=True)
-    both = await call(
-        client, "delete_processed_mail", mail_ids=[first["id"], second["id"]], confirm=True
-    )
+    shown = await call(client, "delete_processed_mail", mail_ids=[only["id"]], dry_run=True)
+    done = await call(client, "delete_processed_mail", mail_ids=[only["id"]], confirm=True)
 
-    assert f"kept out by the records {second['id']} with its uid" in str(one["message"])
-    assert both["message"] == "2 of 2 records were deleted."
+    assert "kept out by the records" not in str(shown["message"])
+    assert done["message"] == "1 of 1 record was deleted."
     assert box.records(rule, 0) == []
 
 
