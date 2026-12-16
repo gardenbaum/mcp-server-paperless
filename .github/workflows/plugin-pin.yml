@@ -13,6 +13,8 @@ name: Plugin pin
 # pushed and the job fails with the link that opens the pull request by hand. A rerun for a release
 # whose branch exists fails harmlessly at the push.
 on:
+  # release.yml starts it on the tag: a tag pushed with the workflow token starts no workflow.
+  workflow_dispatch:
   push:
     tags: ["v*"]
 

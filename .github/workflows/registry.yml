@@ -7,6 +7,8 @@ name: MCP Registry
 # OIDC token proves the io.github.gardenbaum namespace: no registry token exists anywhere. A rerun
 # after a successful publish fails harmlessly: the registry answers that the version already exists.
 on:
+  # release.yml starts it on the tag: a tag pushed with the workflow token starts no workflow.
+  workflow_dispatch:
   push:
     tags: ["v*"]
 

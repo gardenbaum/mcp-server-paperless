@@ -123,9 +123,23 @@ backlog-drift-check` runs the comparison locally).
 
 ## Releases
 
-A release is a version tag on a commit on main, pushed by the owner; nobody publishes by hand and
-no version bump is needed (decision-33, carried over by decision-40): `git tag -a v1.2.3 -m "1.2.3" && git push origin v1.2.3`.
-The tag runs two workflows: `image.yml` publishes the container image to GHCR (decision-28 as
+A release is a version tag on a commit on main; nobody publishes by hand and no version bump is
+needed (decision-33, carried over by decision-40). First the notes go to `docs/releases/v1.2.3.md`
+by pull request, then `e2e-full.yml` is dispatched on the commit of main to be released and has to
+pass (decision-112). Then either:
+
+- dispatch `release.yml` with the version and the full sha of that commit (decision-121): it checks
+  that the commit is on main, that the tag is new, that the notes are there and that the live suite
+  passed on the commit, then creates the annotated tag and the GitHub Release from the notes and
+  starts `pypi.yml`, `image.yml`, `registry.yml` and `plugin-pin.yml` on the tag. This is the way
+  for a cloud session, which may start workflows but not push a tag:
+  `gh workflow run release.yml -f version=v1.2.3 -f commit=<sha>`; or
+- tag by hand as the owner: `git tag -a v1.2.3 -m "v1.2.3" && git push origin v1.2.3`, then
+  `gh release create v1.2.3 --verify-tag --title v1.2.3 --notes-file docs/releases/v1.2.3.md`.
+  GitHub refuses a pushed tag that carries a private e-mail address: tag with the noreply address
+  of the account (`git -c user.email=<id>+<login>@users.noreply.github.com tag -a ...`).
+
+The tag runs two workflows (on a tag that `release.yml` pushed, it starts them): `image.yml` publishes the container image to GHCR (decision-28 as
 carried over by decision-40), and `pypi.yml` sets the package version from the tag (`uv version`,
 PEP 440: `v1.2.3-rc.1` becomes `1.2.3rc1`) and publishes `mcp-server-paperless` to PyPI by Trusted
 Publishing from the `pypi` environment. A tag that is not a valid version, or a commit that is not
