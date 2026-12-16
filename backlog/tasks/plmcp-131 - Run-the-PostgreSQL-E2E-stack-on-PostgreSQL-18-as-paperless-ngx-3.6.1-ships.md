@@ -1,11 +1,11 @@
 ---
 id: PLMCP-131
 title: Run the PostgreSQL E2E stack on PostgreSQL 18, as paperless-ngx 3.6.1 ships
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-16T21:35:33Z'
-updated_date: '2026-12-16T21:50:43Z'
+updated_date: '2026-12-16T23:08:35Z'
 labels:
   - e2e
   - dependencies
@@ -21,15 +21,15 @@ The compose files of paperless-ngx 3.6.1 (the reference release, decision-116) s
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 tests/e2e/compose.postgres.yaml runs postgres:18-alpine pinned by digest
-- [ ] #2 The e2e-postgres job of e2e-full passes on PostgreSQL 18
+- [x] #1 tests/e2e/compose.postgres.yaml runs postgres:18-alpine pinned by digest
+- [x] #2 The e2e-postgres job of e2e-full passes on PostgreSQL 18
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
 - [ ] #1 Tests written first (red, then green) at every test level the change touches
 - [ ] #2 just check passes locally and all required CI checks are green on the PR
-- [ ] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
+- [x] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
 - [ ] #4 Merged to main through the task's own pull request
 <!-- DOD:END -->
 
@@ -44,4 +44,12 @@ The compose files of paperless-ngx 3.6.1 (the reference release, decision-116) s
 
 <!-- SECTION:NOTES:BEGIN -->
 Merged in #241; the e2e-postgres job of e2e-full on the v0.6.1 commit is the evidence for AC 2.
+
+e2e-full run 49914465135 on b5029f8 (the v0.6.1 commit): e2e-postgres passed on postgres:18-alpine, all 14 jobs green. DoD 1 does not apply (no code).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The PostgreSQL overlay of the E2E stack runs postgres:18-alpine pinned by digest, as paperless-ngx 3.6.1 ships PostgreSQL 18 (decision-120). Merged in #241; e2e-postgres passed in e2e-full run 49914465135 on the v0.6.1 commit.
+<!-- SECTION:FINAL_SUMMARY:END -->
