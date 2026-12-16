@@ -284,9 +284,26 @@ def test_the_guard_locks_down_and_starts_the_watchdog() -> None:
     started: list[Callable[[], None]] = []
     locks: list[int] = []
 
-    limits.guard(1000, 5.0, start=started.append, lock=locks.append)
+    limits.guard(1000, 5.0, used=lambda: 1000, start=started.append, lock=locks.append)
 
     assert (len(started), locks) == (1, [1000])
+
+
+def test_a_process_already_above_its_memory_ends_before_the_limits_hold() -> None:
+    # Otherwise the next allocation can hit the address-space limit before the watchdog looks,
+    # and PDFium ends the process with a trap: a crash, not the memory limit (seen under load).
+    ended: list[int] = []
+    started: list[Callable[[], None]] = []
+    locks: list[int] = []
+
+    def end(code: int) -> NoReturn:
+        ended.append(code)
+        raise SystemExit(code)
+
+    with pytest.raises(SystemExit):
+        limits.guard(1000, 5.0, used=lambda: 1001, end=end, start=started.append, lock=locks.append)
+
+    assert (ended, started, locks) == ([limits.MEMORY_EXIT], [], [])
 
 
 def test_the_server_keeps_its_environment_from_other_processes_on_linux_only() -> None:

@@ -360,6 +360,12 @@ NEAR_LIMIT = [
 ]
 
 
+# The tests whose children take up to their whole memory share one xdist worker: several workers
+# at once would ask the machine for many gigabytes.
+CHILD_MEMORY = pytest.mark.xdist_group("child_memory")
+
+
+@CHILD_MEMORY
 @pytest.mark.parametrize(("kind", "mode"), NEAR_LIMIT)
 async def test_an_image_near_the_pixel_limit_fits_into_the_memory_of_the_child(
     kind: str, mode: str
@@ -377,6 +383,7 @@ async def test_an_image_near_the_pixel_limit_fits_into_the_memory_of_the_child(
 SHAPES = [(19_900, 4_990), (4_990, 19_900), (60_000, 1_650), (1_650, 60_000)]
 
 
+@CHILD_MEMORY
 @pytest.mark.parametrize(
     ("kind", "mode"),
     [("PNG", mode) for mode in ("L", "LA", "P", "RGB", "RGBA", "I;16")]

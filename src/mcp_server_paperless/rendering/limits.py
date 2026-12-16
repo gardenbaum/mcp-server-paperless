@@ -181,16 +181,24 @@ def start_thread(target: Callable[[], None]) -> None:
     threading.Thread(target=target, daemon=True).start()
 
 
-def guard(
+def guard(  # noqa: PLR0913 -- the limits, and one keyword per seam
     memory_bytes: int,
     seconds: float,
     *,
+    used: Callable[[], int] | None = None,
+    end: Callable[[int], NoReturn] = os._exit,
     start: Callable[[Callable[[], None]], None] = start_thread,
     lock: Callable[[int], None] = lock_down,
 ) -> None:
-    """Bound this process: the watchdog first, because the limits forbid new threads."""
-    used = memory_reader()
-    start(lambda: watch(used, memory_bytes=memory_bytes, seconds=seconds))
+    """Bound this process: the watchdog first, because the limits forbid new threads.
+
+    A process already above its memory ends here: under the limits its next allocation could fail
+    before the watchdog first looks, and PDFium ends with a trap on a failed allocation.
+    """
+    reader = used or memory_reader()
+    if reader() > memory_bytes:
+        end(MEMORY_EXIT)
+    start(lambda: watch(reader, memory_bytes=memory_bytes, seconds=seconds))
     lock(memory_bytes)
 
 

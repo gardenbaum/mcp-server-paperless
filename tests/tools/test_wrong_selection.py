@@ -28,7 +28,12 @@ if TYPE_CHECKING:
 
     from confirmation import Json
 
-pytestmark = [pytest.mark.decision("decision-97"), pytest.mark.decision("decision-4")]
+# One xdist worker runs the whole module: its module fixture starts every process at once.
+pytestmark = [
+    pytest.mark.decision("decision-97"),
+    pytest.mark.decision("decision-4"),
+    pytest.mark.xdist_group("wrong_selection"),
+]
 
 type Transport = Literal["stdio", "http"]
 type Era = Literal["handshake", "sessionless"]

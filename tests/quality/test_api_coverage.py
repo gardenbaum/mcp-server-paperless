@@ -1011,6 +1011,10 @@ def test_the_page_says_what_it_does_not_check() -> None:
     assert "[[plumbing]]" in page
 
 
+# One xdist worker runs the whole module: deriving the coverage (module fixture `covered`) takes
+# minutes, and each worker that ran a test of it would derive it again.
+pytestmark = pytest.mark.xdist_group("api_coverage")
+
 # The real thing: what the tools ask of the ports, and what the adapters send for it.
 ROOT = Path(__file__).parents[2]
 PAGE = ROOT / "docs" / "api-coverage.md"
