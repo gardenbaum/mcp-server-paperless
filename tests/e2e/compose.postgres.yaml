@@ -2,7 +2,7 @@
 # keys as it likes, so that pages of a listing without a tie-break overlap.
 services:
   db:
-    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    image: postgres:18-alpine@sha256:5a7b763f3942d5a6fb42d1d966db8b86de69dfb6ebe7a95670231bc110622a9d
     environment:
       POSTGRES_DB: paperless
       POSTGRES_USER: paperless
