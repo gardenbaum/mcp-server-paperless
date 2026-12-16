@@ -2,7 +2,7 @@
 # name signs in with the one password and gets a mailbox of its own.
 services:
   imap:
-    image: dovecot/dovecot:2.4.5@sha256:a2e908c9a93698f3923104ea5be7f4beacde9586242aff5d8059599d0042c62a
+    image: dovecot/dovecot:2.4.5@sha256:2564985c2ab4ed7e6390256ce6ecbe771c9a346241bc9e56f7d10585c7b51aa4
     ports:
       - "127.0.0.1:${PAPERLESS_E2E_IMAP_PORT:-8018}:31143"
     environment:
