@@ -8,7 +8,10 @@ listed here is code, so a new kind of file runs every test until it is listed.
 
 import re
 import sys
-from typing import TextIO
+from typing import TYPE_CHECKING, TextIO
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 # Paths relative to the repository root. Not code: what only the live suite, the image build, the
 # other workflows or a reader use. Code despite the folder: the vendored Paperless schema (adapter
@@ -31,6 +34,26 @@ _NO_CODE = re.compile("|".join(_NO_CODE_PATTERNS))
 def is_code(path: str) -> bool:
     """Whether a change of this file can change what a unit test that does not read it sees."""
     return _CODE_INSIDE.fullmatch(path) is not None or _NO_CODE.fullmatch(path) is None
+
+
+def split(tests: Sequence[tuple[str, str | None]], *, count: int) -> list[int]:
+    """The shard 1..count of each test, given in collection order with its `xdist_group` or None.
+
+    The ungrouped tests go round in turn, so every shard gets about as many of each module. A group
+    (a costly module fixture, or tests that may not run beside each other) stays on one shard; the
+    groups go round the shards by name (decision-124).
+    """
+    groups = sorted({group for _, group in tests if group is not None})
+    pinned = {group: index % count + 1 for index, group in enumerate(groups)}
+    shards: list[int] = []
+    turn = 0
+    for _, group in tests:
+        if group is None:
+            shards.append(turn % count + 1)
+            turn += 1
+        else:
+            shards.append(pinned[group])
+    return shards
 
 
 def main(stdin: TextIO = sys.stdin, stdout: TextIO = sys.stdout) -> int:

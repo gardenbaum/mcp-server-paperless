@@ -81,14 +81,22 @@ def test_one_file_of_code_runs_every_test(changed: str, scope: str) -> None:
 
 def test_ci_runs_every_test_unless_a_pull_request_changes_no_code() -> None:
     flow = cast("dict[str, dict[str, dict[str, object]]]", yaml.safe_load(CI.read_text("utf-8")))
-    steps = cast("list[dict[str, str]]", flow["jobs"]["check"]["steps"])
-    by_name = {step.get("name", step.get("run")): step for step in steps}
+    jobs = flow["jobs"]
+    shards = {step.get("name", step.get("run")): step for step in steps_of(jobs["tests"])}
+    checks = {step.get("name", step.get("run")): step for step in steps_of(jobs["check"])}
 
-    scope = by_name["Scope of the tests"]
-    assert "github.event_name == 'pull_request'" in scope["if"]
-    assert "scripts/ci_scope.py" in scope["run"]
-    assert by_name["just cov-diff origin/main"]["if"] == "steps.scope.outputs.scope != 'files'"
-    assert by_name["just test-files"]["if"] == "steps.scope.outputs.scope == 'files'"
+    for steps in (shards, checks):
+        scope = steps["Scope of the tests"]
+        assert "github.event_name == 'pull_request'" in scope["if"]
+        assert "scripts/ci_scope.py" in scope["run"]
+    assert shards["Run the shard"]["if"] == "steps.scope.outputs.scope != 'files'"
+    combine = "just cov-combine origin/main 2 shards/*/.coverage"
+    assert checks[combine]["if"] == "steps.scope.outputs.scope != 'files'"
+    assert checks["just test-files"]["if"] == "steps.scope.outputs.scope == 'files'"
     # The gates that read every file run on every pull request.
     for gate in ("lock-check", "lint", "format-check", "typecheck", "imports", "deps", "secrets"):
-        assert "if" not in by_name[f"just {gate}"], gate
+        assert "if" not in checks[f"just {gate}"], gate
+
+
+def steps_of(job: dict[str, object]) -> list[dict[str, str]]:
+    return cast("list[dict[str, str]]", job["steps"])

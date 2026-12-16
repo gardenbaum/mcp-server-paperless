@@ -17,9 +17,71 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The unit tests, split over two jobs per Python version (decision-124): run in one job, they took
+  # 14 to 16 minutes of four busy CPUs. Each job uploads its coverage data; the job `check` of the
+  # same version combines them and applies the coverage gates. Not required checks themselves.
+  tests:
+    name: tests (${{ matrix.python }}, ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.14", "3.15"]
+        shard: ["1/2", "2/2"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the scope compares against the base
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+
+      - name: Install just
+        run: uv tool install rust-just --constraints .github/tools/requirements.txt
+
+      - name: Sync dependencies
+        run: uv sync --locked
+
+      # As in `check` (decision-122): a pull request that changes no code runs no shard.
+      - name: Scope of the tests
+        id: scope
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          scope="$(git diff --name-only "$BASE"...HEAD | uv run python scripts/ci_scope.py)"
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "Tests of this pull request: $scope"
+
+      # A disk that is really full, for the tests of saved downloads (decision-45).
+      - if: steps.scope.outputs.scope != 'files'
+        run: sudo mkdir /mnt/full-disk && sudo mount -t tmpfs -o size=8m,mode=1777 tmpfs /mnt/full-disk
+      - name: Run the shard
+        if: steps.scope.outputs.scope != 'files'
+        env:
+          PAPERLESS_MCP_FULL_DISK: /mnt/full-disk
+          SHARD: ${{ matrix.shard }}
+        run: just test-shard "$SHARD"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.scope.outputs.scope != 'files'
+        with:
+          name: coverage-${{ matrix.python }}-${{ strategy.job-index }}
+          path: .coverage
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
   # Job names `check (3.14)` / `check (3.15)` and `audit` are the required status checks. The live suite runs before a release only (e2e-full.yml, decision-112).
   check:
     name: check (${{ matrix.python }})
+    needs: tests
+    # Also when a shard failed: then its coverage is missing and this job fails on that, for its
+    # own Python version only.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -66,7 +128,8 @@ jobs:
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
           echo "Tests of this pull request: $scope"
 
-      # The recipes of `just check`, one step each; keep in step with the justfile.
+      # The recipes of `just check`, one step each; keep in step with the justfile. The tests ran
+      # in the jobs `tests`; `just cov-combine` applies the gates `just cov-diff` applies.
       - run: just lock-check
       - run: just lint
       - run: just format-check
@@ -74,13 +137,13 @@ jobs:
       - run: just imports
       - run: just deps
       - run: just secrets
-      # A disk that is really full, for the tests of saved downloads (decision-45).
-      - if: steps.scope.outputs.scope != 'files'
-        run: sudo mkdir /mnt/full-disk && sudo mount -t tmpfs -o size=8m,mode=1777 tmpfs /mnt/full-disk
-      - run: just cov-diff origin/main
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: steps.scope.outputs.scope != 'files'
-        env:
-          PAPERLESS_MCP_FULL_DISK: /mnt/full-disk
+        with:
+          pattern: coverage-${{ matrix.python }}-*
+          path: shards
+      - run: just cov-combine origin/main 2 shards/*/.coverage
+        if: steps.scope.outputs.scope != 'files'
       - run: just test-files
         if: steps.scope.outputs.scope == 'files'
 
