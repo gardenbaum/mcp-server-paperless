@@ -15,7 +15,7 @@ With pytest-xdist (PLMCP-128) the unit tests took 14 to 16 minutes in one job pe
 ## Decision
 
 <!-- SECTION:DECISION:BEGIN -->
-- The jobs `tests (<python>, K/2)` run every second unit test each (`just test-shard K/2`, `--unit-shard`, scripts/ci_scope.py `split`); a test's `xdist_group` keeps to one shard. Each uploads its coverage data.
+- The jobs `tests (<python>, K/2)` run every second unit test each (`just test-shard K/2`, `--unit-shard`, scripts/ci_scope.py `split`); a test's `xdist_group`, and every module with a snapshot file (syrupy would count its snapshots as unused in the other shard), keeps to one shard. Each uploads its coverage data.
 - The required job `check (<python>)` runs the static gates in the meantime, then combines the coverage of both shards of its version (`just cov-combine`) and applies the same gates as `just cov-diff`: 95 % overall and 100 % of the changed lines. Missing coverage of a shard fails it.
 - The required checks stay `check (3.14)`, `check (3.15)` and `audit`; `just check` locally still runs the whole suite in one process tree. decision-122 applies to the shards too: a pull request without code runs none.
 <!-- SECTION:DECISION:END -->

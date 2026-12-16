@@ -68,11 +68,16 @@ def pytest_collection_modifyitems(config: Config, items: list[pytest.Item]) -> N
 
 
 def keep_unit_shard(config: Config, items: list[pytest.Item], index: int, count: int) -> None:
-    """Deselect the tests of the other unit shards; a test's `xdist_group` keeps to one shard."""
+    """Deselect the tests of the other unit shards; a test's group keeps to one shard."""
 
     def group(item: pytest.Item) -> str | None:
         marker = item.get_closest_marker("xdist_group")
-        return None if marker is None else str(cast("object", marker.args[0]))
+        if marker is not None:
+            return str(cast("object", marker.args[0]))
+        # Syrupy counts a snapshot as unused when its test runs in the other shard: a module with a
+        # snapshot file keeps to one shard.
+        snapshots = item.path.parent / "__snapshots__" / f"{item.path.stem}.ambr"
+        return item.path.as_posix() if snapshots.is_file() else None
 
     shards = ci_scope.split([(item.nodeid, group(item)) for item in items], count=count)
     kept = [item for item, shard in zip(items, shards, strict=True) if shard == index]
