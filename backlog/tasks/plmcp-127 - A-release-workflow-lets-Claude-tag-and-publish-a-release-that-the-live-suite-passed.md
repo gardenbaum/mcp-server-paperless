@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T13:57:11Z'
-updated_date: '2026-12-16T13:58:46Z'
+updated_date: '2026-12-16T14:03:00Z'
 labels: []
 dependencies: []
 priority: high
@@ -49,3 +49,9 @@ Cloud sessions cannot push tags or create GitHub Releases (403; the REST route i
 3. decision-121 (supplements decision-33/decision-112: the owner can still tag by hand), docs/development.md.
 4. just check, PR, reviews, merge.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented release.yml (workflow_dispatch: version, commit) with the checks on main, new tag, notes file and a passed e2e-full run; tags as github-actions[bot], creates the release with --verify-tag and starts pypi/image/registry/plugin-pin on the tag. Deliberate: the four publishing workflows gained workflow_dispatch and their tag gates accept it on a v* ref; image.yml snapshot updated. decision-121 records why. plugin-pin still needs the repository setting that lets Actions create PRs; without it the branch is pushed and the PR is opened by hand (as for v0.6.0, PR 233).
+<!-- SECTION:NOTES:END -->
