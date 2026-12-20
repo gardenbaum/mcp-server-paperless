@@ -5,7 +5,9 @@ from typing import cast
 
 import httpx2
 import pytest
+from adapter.schema_guard import SchemaGuardedTransport
 from adapter.test_instance import instance
+from adapter.test_taxonomy import BOOLEAN_FIELD, SELECT_FIELD
 from fastmcp import Client
 from harness import (
     HangingReader,
@@ -104,3 +106,45 @@ async def test_an_old_paperless_that_comes_up_after_the_start_is_still_reported(
         for result in results
     )
     assert len([r for r in caplog.records if "minimum release" in r.getMessage()]) == 1
+
+
+async def test_custom_fields_with_a_null_select_option_are_listed() -> None:
+    """Paperless 3.6.2 answers a boolean field with ``select_options: [null]`` (issue #247)."""
+    responses = instance()
+    fields = [BOOLEAN_FIELD, SELECT_FIELD]
+    responses["/api/custom_fields/"] = httpx2.Response(
+        200, json={"count": 2, "next": None, "previous": None, "results": fields}
+    )
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        found = responses[request.url.path]
+        return httpx2.Response(
+            found.status_code,
+            content=found.content,
+            headers={**found.headers, "X-Version": "3.6.2", "X-Api-Version": "10"},
+        )
+
+    async with httpx2.AsyncClient(
+        base_url="http://paperless.test", transport=SchemaGuardedTransport(handler)
+    ) as http:
+        paperless = PaperlessClient(
+            http, StaticTokenProvider("token"), retry=RetryPolicy(attempts=1), upload_timeout=1.0
+        )
+        server = create_server(
+            paperless_settings(),
+            server_settings(),
+            ports=lambda _client: paperless_ports(paperless),
+        )
+        async with Client(server) as client:
+            result = await client.call_tool("list_taxonomy", {"kind": "custom_field"})
+
+    listing = cast("dict[str, list[dict[str, object]]]", result.structured_content)
+    assert [(row["name"], row.get("data_type")) for row in listing["items"]] == [
+        ("e2e-boolean", "boolean"),
+        ("e2e-select", "select"),
+    ]
+    assert listing["items"][0]["select_options"] is None
+    assert listing["items"][1]["select_options"] == [
+        {"id": "1sg5d8f1333w5Qak", "label": "alpha"},
+        {"id": "fV0FaQetPHJNFt8t", "label": "beta"},
+    ]

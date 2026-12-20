@@ -61,7 +61,18 @@ class _Option(BaseModel):
 
 
 class _Extra(BaseModel):
-    select_options: list[_Option] | None = None
+    """A custom field's ``extra_data``.
+
+    Paperless checks the select options of select fields only, and 3.6.2 answers fields of other
+    types with ``[null]`` (GitHub issue #247): null entries are no options.
+    """
+
+    select_options: list[_Option | None] | None = None
+
+    @property
+    def options(self) -> list[_Option]:
+        """The select options without the null entries."""
+        return [option for option in self.select_options or () if option is not None]
 
 
 class _Row(BaseModel):
@@ -92,7 +103,7 @@ class _Rendered(RootModel[str]):
 
 def _item(kind: TaxonomyKind, row: _Row) -> TaxonomyItem:
     tag = kind == "tag"
-    options = row.extra_data.select_options if row.extra_data else None
+    options = row.extra_data.options if row.extra_data else ()
     return TaxonomyItem(
         id=row.id,
         name=row.name,
@@ -101,7 +112,7 @@ def _item(kind: TaxonomyKind, row: _Row) -> TaxonomyItem:
         parent=row.parent if tag else None,
         data_type=row.data_type,
         select_options=(
-            tuple(SelectOption(id=option.id, label=option.label) for option in options or ())
+            tuple(SelectOption(id=option.id, label=option.label) for option in options)
             if row.data_type == "select"
             else None
         ),
@@ -247,8 +258,7 @@ def _completed(body: dict[str, object], current: _Row) -> dict[str, object]:
     if current.data_type == "select" and current.extra_data:
         body["extra_data"] = {
             "select_options": [
-                {"id": option.id, "label": option.label}
-                for option in current.extra_data.select_options or ()
+                {"id": option.id, "label": option.label} for option in current.extra_data.options
             ]
         }
     if current.matching_algorithm is not None:

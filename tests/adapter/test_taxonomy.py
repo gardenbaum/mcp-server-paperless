@@ -249,3 +249,39 @@ async def test_the_message_for_too_many_objects_spells_the_kind_with_spaces(
     assert raised.value.message == (
         f"Paperless has more than {MAX_ITEMS} document types; this server reads up to that."
     )
+
+
+# --- Null select options (GitHub issue #247, PLMCP-135)
+
+# Paperless 3.6.2 answers fields of other types with a null select option.
+BOOLEAN_FIELD: Json = {
+    "id": 12,
+    "name": "e2e-boolean",
+    "data_type": "boolean",
+    "extra_data": {"select_options": [None], "default_currency": None},
+    "document_count": 1,
+}
+
+
+async def test_a_field_of_another_type_with_a_null_select_option_has_no_options(
+    make_client: ClientFactory,
+) -> None:
+    server = OnePage("/api/custom_fields/", [BOOLEAN_FIELD, SELECT_FIELD])
+
+    found = await PaperlessTaxonomyReader(make_client(server)).list_taxonomy("custom_field")
+
+    assert [(item.name, item.data_type) for item in found] == [
+        ("e2e-boolean", "boolean"),
+        ("e2e-select", "select"),
+    ]
+    assert found[0].select_options is None
+
+
+async def test_a_null_option_of_a_select_field_is_skipped(make_client: ClientFactory) -> None:
+    options = [None, {"label": "alpha", "id": "aaaa"}, None]
+    select = {**SELECT_FIELD, "extra_data": {"select_options": options}}
+    server = OnePage("/api/custom_fields/", [select])
+
+    [found] = await PaperlessTaxonomyReader(make_client(server)).list_taxonomy("custom_field")
+
+    assert found.select_options == (SelectOption(id="aaaa", label="alpha"),)
