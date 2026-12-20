@@ -329,6 +329,14 @@ class OidcSettings(BaseSettings):
             (``PAPERLESS_MCP_OIDC_ALLOWED_REDIRECT_URIS``): https URLs or loopback http, a
             ``*`` for a port or in the path; default the claude.ai and claude.com callbacks and
             loopback ports.
+        verify: Which token of the identity provider proves the sign-in
+            (``PAPERLESS_MCP_OIDC_VERIFY``, decision-125): ``id_token`` (default), which every
+            provider issues as a signed JWT, or ``access_token``, for providers whose ID tokens
+            live only minutes and come without a refresh token (Cloudflare Access) but whose
+            access token is a signed JWT of the same issuer.
+        audience: The audience the access token must name (``PAPERLESS_MCP_OIDC_AUDIENCE``),
+            only with ``verify=access_token``; default ``<base_url>/auth/callback``, as
+            Cloudflare Access sets it.
     """
 
     model_config: ClassVar[SettingsConfigDict] = SettingsConfigDict(
@@ -354,6 +362,8 @@ class OidcSettings(BaseSettings):
         CLAUDE_COM_CALLBACK,
         *LOOPBACK_CALLBACKS,
     )
+    verify: Literal["id_token", "access_token"] = "id_token"
+    audience: str | None = None
 
     @property
     def configured(self) -> bool:
@@ -421,6 +431,14 @@ class OidcSettings(BaseSettings):
     def _check_client_id(cls, value: str | None) -> str | None:
         if value is not None and not value.strip():
             message = "the client id may not be blank"
+            raise ValueError(message)
+        return value
+
+    @field_validator("audience")
+    @classmethod
+    def _check_audience(cls, value: str | None) -> str | None:
+        if value is not None and not value.strip():
+            message = "the audience may not be blank"
             raise ValueError(message)
         return value
 

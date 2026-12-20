@@ -4,8 +4,9 @@ FastMCP's ``OIDCProxy`` reads the discovery document while it is built, exchange
 token endpoint and fetches the signing keys, each with its own HTTP client: none of them takes an
 injected transport, so the stub listens on 127.0.0.1 (nothing leaves the machine). It serves the
 discovery document, an authorization endpoint that approves at once, a token endpoint that checks
-the client secret and PKCE, and the JWKS. Access tokens are opaque, as Google's are; the identity
-is in the signed ID token.
+the client secret and PKCE, and the JWKS. Access tokens are opaque, as Google's are, and the
+identity is in the signed ID token; a test may ask for signed JWT access tokens instead, as
+Cloudflare Access issues them (decision-125), and for no refresh token.
 """
 
 import base64
@@ -29,6 +30,8 @@ if TYPE_CHECKING:
 CLIENT_ID = "paperless-mcp-test-client"
 CLIENT_SECRET = "stub-issuer-client-secret-not-a-secret"
 SUBJECT = "alice"
+# The audience of JWT access tokens by default: the server's callback, as Cloudflare Access sets it.
+ACCESS_AUDIENCE = "https://mcp.example.test/auth/callback"
 # FastMCP caches discovery documents by URL and a port may come back within a run: a path of its
 # own keeps each stub's URL unique in the process.
 _NUMBERS = itertools.count(1)
@@ -53,6 +56,10 @@ class Issuer:
     extra: dict[str, object] = field(default_factory=dict)
     # What the token endpoint refuses every request with, if set.
     refusal: dict[str, str] | None = None
+    # Set: access tokens are JWTs signed like the ID token, with these claims over the defaults
+    # (None drops a claim); unset: opaque. Cloudflare Access also returns no refresh token.
+    access_claims: dict[str, object] | None = None
+    refresh: bool = True
 
     def discovery(self) -> dict[str, object]:
         document: dict[str, object] = {
@@ -79,6 +86,24 @@ class Issuer:
             "email": "alice@example.test",
         } | self.claims
         claims = {k: v for k, v in claims.items() if v is not None}
+        return self._sign(claims)
+
+    def access_token(self) -> str:
+        if self.access_claims is None:
+            return secrets.token_urlsafe(24)
+        now = int(time.time())
+        claims = {
+            "iss": self.url,
+            "sub": SUBJECT,
+            "aud": [ACCESS_AUDIENCE],
+            "iat": now,
+            "exp": now + 86_400,
+            "email": "alice@example.test",
+            "scope": ["openid"],
+        } | self.access_claims
+        return self._sign({k: v for k, v in claims.items() if v is not None})
+
+    def _sign(self, claims: dict[str, object]) -> str:
         header = {"alg": "RS256", "kid": self.kid or self.key.kid}
         return jwt.encode(header, claims, self.signer or self.key)
 
@@ -144,20 +169,19 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         ):
             self._send(400, {"error": "invalid_grant"})
             return
-        access, refresh = secrets.token_urlsafe(24), secrets.token_urlsafe(24)
+        access, refresh = self.issuer.access_token(), secrets.token_urlsafe(24)
         id_token = self.issuer.id_token()
         self.issuer.issued.extend([access, refresh, id_token])
-        self._send(
-            200,
-            {
-                "access_token": access,
-                "token_type": "Bearer",
-                "expires_in": 3600,
-                "refresh_token": refresh,
-                "id_token": id_token,
-                "scope": grant.get("scope", ""),
-            },
-        )
+        answer: dict[str, object] = {
+            "access_token": access,
+            "token_type": "Bearer",
+            "expires_in": 3600,
+            "id_token": id_token,
+            "scope": grant.get("scope", ""),
+        }
+        if self.issuer.refresh:
+            answer["refresh_token"] = refresh
+        self._send(200, answer)
 
     @override
     def log_message(self, format: str, *args: object) -> None:

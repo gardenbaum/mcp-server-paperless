@@ -1,11 +1,12 @@
 ---
-updated_date: '2026-12-16T10:11:38Z'
+superseded_by: decision-125
+updated_date: '2026-12-20T19:14:51Z'
 id: decision-120
 title: >-
   Majors of the E2E reference services and the demo recorder are not raised by
   Dependabot
 date: '2026-12-16T10:11:26Z'
-status: accepted
+status: superseded
 ---
 ## Context
 

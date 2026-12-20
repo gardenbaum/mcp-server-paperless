@@ -7,8 +7,9 @@ generic OIDC proxy in front of any OpenID Connect provider (Authentik, Keycloak,
 signs in through your provider while Claude Code keeps using its bearer token on the same server;
 every client still works with the one Paperless token of `PAPERLESS_TOKEN` (per-user Paperless
 credentials are not supported yet). The server shows its own consent page before it sends the
-browser to the provider, forwards PKCE, verifies the provider's signed ID token and issues its own
-tokens to clients. The rules are decision-31, carried over into decision-40 (`backlog/decisions/`).
+browser to the provider, forwards PKCE, verifies the provider's signed ID token (or, if you choose,
+its signed access token) and issues its own tokens to clients. The rules are decision-31, carried
+over into decision-125, which adds the access-token check (`backlog/decisions/`).
 
 ## Variables
 
@@ -20,6 +21,8 @@ tokens to clients. The rules are decision-31, carried over into decision-40 (`ba
 | `PAPERLESS_MCP_OIDC_JWT_SIGNING_KEY` | At least 32 characters (`openssl rand -hex 32`, required): signs the tokens the server issues and encrypts its OAuth state. Changing it signs every OIDC client out |
 | `PAPERLESS_MCP_OIDC_STORAGE_DIR` | Absolute path of a writable directory for client registrations and sessions, encrypted. Unset (default): kept in memory, so after a restart claude.ai has to connect again (bearer clients are not affected) |
 | `PAPERLESS_MCP_OIDC_ALLOWED_REDIRECT_URIS` | Callbacks OAuth clients may register, comma-separated or a JSON array: https URLs or loopback http, a `*` only for the port or in the path. Default `https://claude.ai/api/mcp/auth_callback,https://claude.com/api/mcp/auth_callback,http://localhost:*,http://127.0.0.1:*` (claude.ai under either of Anthropic's domains, and clients on your machine) |
+| `PAPERLESS_MCP_OIDC_VERIFY` | Which token of the provider proves the sign-in: `id_token` (default; every provider issues it as a signed JWT) or `access_token`, for providers whose ID tokens expire within minutes and come without a refresh token but whose access token is a signed JWT ([Cloudflare Access](#cloudflare-access)). The access token is checked against the issuer and keys of the discovery document, its audience and the `openid` scope; an opaque access token (Google) signs nobody in |
+| `PAPERLESS_MCP_OIDC_AUDIENCE` | The audience the access token must name, only with `PAPERLESS_MCP_OIDC_VERIFY=access_token` (otherwise the start is refused). Default `<base URL>/auth/callback`, as Cloudflare Access sets it. It is only checked, never sent to the provider |
 
 ## What the layer adds, and what to watch
 
@@ -38,8 +41,9 @@ memory at most 10 000 entries per kind are kept (the oldest are dropped, so a fl
 claude.ai register again); in `PAPERLESS_MCP_OIDC_STORAGE_DIR` nothing bounds them. Rate-limit
 `/register` and `/authorize` in your reverse proxy. FastMCP logs the provider's subject (your
 user id there) when it rejects a token, so the log can hold that identifier. The server re-checks
-the provider's ID token on every request; when it expires (often after an hour) it refreshes at
-the provider, and if the provider returns no new ID token on refresh, claude.ai has to sign in
+the provider's ID token (or, with `PAPERLESS_MCP_OIDC_VERIFY=access_token`, its access token) on
+every request; when it expires (often after an hour) it refreshes at the provider, and if the
+provider returns no refresh token or no new ID token on refresh, claude.ai has to sign in
 again. What is stored for how long is in the
 [privacy policy](../PRIVACY.md#how-long-data-is-kept).
 
@@ -72,6 +76,25 @@ Any OIDC provider works the same way.
    For Google, Keycloak or Auth0 only the discovery URL and the redirect URI registration
    differ (Google: `https://accounts.google.com/.well-known/openid-configuration`, a *Web
    application* OAuth client in the Google Cloud console).
+
+## Cloudflare Access
+
+Cloudflare Access (a *SaaS* application with OIDC) issues ID tokens that expire after five
+minutes, whatever the application's token lifetime is, and returns no refresh token, so with the
+default check claude.ai has to sign in again every five minutes. Its access token is a signed JWT
+of the same issuer that lives as long as the application's *Access token lifetime* (up to 24 h):
+let the server check that one instead.
+
+1. In Cloudflare Zero Trust, add a *SaaS* application with OIDC, add
+   `https://mcp.example.org/auth/callback` as its redirect URL, restrict its policy to yourself
+   (or a group) and set the access token lifetime you want claude.ai to stay connected for.
+2. Take the client id, the client secret and the OpenID configuration URL from the
+   application's settings for `PAPERLESS_MCP_OIDC_CONFIG_URL`,
+   `PAPERLESS_MCP_OIDC_CLIENT_ID` and `PAPERLESS_MCP_OIDC_CLIENT_SECRET`, and set the other
+   variables as in the example above.
+3. Add `PAPERLESS_MCP_OIDC_VERIFY=access_token`. Cloudflare names the redirect URL as the
+   token's audience, which is the default; set `PAPERLESS_MCP_OIDC_AUDIENCE` only if your
+   provider names another one.
 
 ## Add the connector in claude.ai
 

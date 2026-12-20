@@ -761,3 +761,61 @@ def test_allowed_redirect_uris_are_https_or_loopback_http(
     monkeypatch.setenv("PAPERLESS_MCP_OIDC_ALLOWED_REDIRECT_URIS", value)
 
     assert invalid_fields(OidcSettings) == [("allowed_redirect_uris",)]
+
+
+# --- what the OIDC layer verifies (decision-125) ------------------------------------------------
+
+
+@pytest.mark.decision("decision-125")
+@pytest.mark.usefixtures("oidc_env")
+def test_the_oidc_layer_verifies_the_id_token_unless_told_otherwise() -> None:
+    settings = OidcSettings.model_validate({})
+
+    assert settings.verify == "id_token"
+    assert settings.audience is None
+
+
+@pytest.mark.decision("decision-125")
+@pytest.mark.usefixtures("oidc_env")
+def test_the_access_token_and_its_audience_are_read_from_the_oidc_prefix(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("PAPERLESS_MCP_OIDC_VERIFY", "access_token")
+    monkeypatch.setenv("PAPERLESS_MCP_OIDC_AUDIENCE", "https://mcp.example.com/api")
+
+    settings = OidcSettings.model_validate({})
+
+    assert settings.verify == "access_token"
+    assert settings.audience == "https://mcp.example.com/api"
+
+
+@pytest.mark.decision("decision-125")
+@pytest.mark.usefixtures("oidc_env")
+@pytest.mark.parametrize("value", ["both", "ID_TOKEN", "access-token", "jwt"])
+def test_only_id_token_and_access_token_can_be_verified(
+    monkeypatch: pytest.MonkeyPatch, value: str
+) -> None:
+    monkeypatch.setenv("PAPERLESS_MCP_OIDC_VERIFY", value)
+
+    assert invalid_fields(OidcSettings) == [("verify",)]
+
+
+@pytest.mark.decision("decision-125")
+@pytest.mark.usefixtures("oidc_env")
+def test_a_blank_audience_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PAPERLESS_MCP_OIDC_VERIFY", "access_token")
+    monkeypatch.setenv("PAPERLESS_MCP_OIDC_AUDIENCE", "   ")
+
+    assert invalid_fields(OidcSettings) == [("audience",)]
+
+
+@pytest.mark.decision("decision-125")
+def test_the_verify_variable_alone_still_configures_the_layer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("PAPERLESS_MCP_OIDC_VERIFY", "access_token")
+
+    settings = OidcSettings.model_validate({})
+
+    assert settings.configured
+    assert settings.missing() == sorted(OIDC_ENV)
