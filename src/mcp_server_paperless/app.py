@@ -22,6 +22,7 @@ from cryptography.fernet import Fernet
 from fastmcp.server.auth import AccessToken, AuthProvider, MultiAuth, TokenVerifier
 from fastmcp.server.auth.jwt_issuer import derive_jwt_key
 from fastmcp.server.auth.oidc_proxy import OIDCConfiguration, OIDCProxy
+from fastmcp.server.auth.providers.jwt import JWTVerifier
 from fastmcp.server.http import StreamableHTTPASGIApp
 from fastmcp.utilities.ui import FASTMCP_LOGO_URL
 from key_value.aio.stores.filetree import (
@@ -144,6 +145,12 @@ LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "[::1]", "::1"})
 
 
 def _check_oidc(http: HttpSettings, oidc: OidcSettings) -> None:
+    if oidc.audience is not None and oidc.verify != "access_token":
+        message = (
+            "PAPERLESS_MCP_OIDC_AUDIENCE applies only to the access token: set "
+            "PAPERLESS_MCP_OIDC_VERIFY=access_token, or unset the audience to verify the ID token."
+        )
+        raise InvalidConfiguration(message)
     host = (cast("HttpUrl", oidc.base_url).host or "").lower()
     if host not in LOOPBACK_HOSTS and host not in http.allowed_hosts:
         message = (
@@ -233,10 +240,13 @@ def oauth_storage(oidc: OidcSettings) -> AsyncKeyValue:
 def oidc_proxy(oidc: OidcSettings) -> OIDCProxy:
     """FastMCP's OIDC proxy in front of the configured identity provider (decision-31).
 
-    It reads the discovery document now. The identity is the provider's ID token (audience: the
-    client id), which every OIDC provider issues as a signed JWT, whatever its access tokens are.
-    The consent page stays on, CIMD and dynamic registration are offered, and clients may only
-    register the allowed callbacks.
+    It reads the discovery document now. By default the identity is the provider's ID token
+    (audience: the client id), which every OIDC provider issues as a signed JWT, whatever its
+    access tokens are. With ``verify=access_token`` (decision-125) it is the access token instead,
+    checked as a JWT against the document's issuer and keys, with the configured audience
+    (default ``<base URL>/auth/callback``) and the ``openid`` scope; the audience is only checked,
+    never sent to the provider. The consent page stays on, CIMD and dynamic registration are
+    offered, and clients may only register the allowed callbacks.
 
     Raises:
         InvalidConfiguration: The discovery document cannot be read or lacks an endpoint.
@@ -246,7 +256,7 @@ def oidc_proxy(oidc: OidcSettings) -> OIDCProxy:
     # reuses it. It fails with httpx2's errors (this module may not import httpx2) or with
     # pydantic's for a malformed document; the messages name the type only.
     try:
-        _ = OIDCConfiguration.get_oidc_configuration(
+        document = OIDCConfiguration.get_oidc_configuration(
             AnyHttpUrl(config_url), strict=None, timeout_seconds=DISCOVERY_TIMEOUT
         )
     except ValidationError:
@@ -263,16 +273,29 @@ def oidc_proxy(oidc: OidcSettings) -> OIDCProxy:
             "identity provider is reachable from this server."
         )
         raise InvalidConfiguration(message) from None
+    base_url = str(oidc.base_url).rstrip("/")
+    verifier = None
+    if oidc.verify == "access_token":
+        # FastMCP's own audience option would also send it to the provider: a verifier of our
+        # own checks it without changing the requests.
+        verifier = JWTVerifier(
+            jwks_uri=str(document.jwks_uri),
+            issuer=str(document.issuer),
+            audience=oidc.audience or f"{base_url}/auth/callback",
+            required_scopes=OIDC_SCOPES,
+        )
     try:
         return OIDCProxy(
             config_url=config_url,
             client_id=cast("str", oidc.client_id),
             client_secret=cast("SecretStr", oidc.client_secret).get_secret_value(),
-            base_url=str(oidc.base_url).rstrip("/"),
+            base_url=base_url,
             jwt_signing_key=cast("SecretStr", oidc.jwt_signing_key).get_secret_value(),
             timeout_seconds=DISCOVERY_TIMEOUT,
-            verify_id_token=True,
-            required_scopes=OIDC_SCOPES,
+            token_verifier=verifier,
+            verify_id_token=verifier is None,
+            # With a verifier of its own, the proxy takes the required scopes from it.
+            required_scopes=OIDC_SCOPES if verifier is None else None,
             allowed_client_redirect_uris=list(oidc.allowed_redirect_uris),
             client_storage=oauth_storage(oidc),
             require_authorization_consent=True,

@@ -30,7 +30,7 @@ from harness import admin, refused_url, serve
 from joserfc import jwk, jwt
 from key_value.aio.wrappers.encryption import FernetEncryptionWrapper
 from mcp.shared.auth import AuthorizationCodeResult
-from oidc_issuer import CLIENT_ID, CLIENT_SECRET, Issuer, stub_issuer
+from oidc_issuer import ACCESS_AUDIENCE, CLIENT_ID, CLIENT_SECRET, Issuer, stub_issuer
 
 import mcp_server_paperless
 from mcp_server_paperless.app import (
@@ -1205,3 +1205,106 @@ async def test_a_registration_with_many_redirect_uris_passes(issuer: Issuer) -> 
     assert len(response.request.content) > SMALL * 3 // 4  # close to the limit, yet within it
     assert response.status_code == 201
     assert response.json()["redirect_uris"] == uris
+
+
+# --- verifying the access token instead (decision-125) ---------------------------------------
+
+EXPIRED = {"exp": 1_000_000_000, "iat": 999_999_700}  # 300 s, long gone, as Cloudflare's ID tokens
+
+
+def access_token_settings(issuer: Issuer, **given: object) -> OidcSettings:
+    """Cloudflare Access: JWT access tokens, short-lived ID tokens and no refresh token."""
+    issuer.access_claims, issuer.refresh, issuer.claims = {}, False, dict(EXPIRED)
+    return oidc_settings(issuer.url, verify="access_token", **given)
+
+
+@pytest.mark.anyio
+@pytest.mark.decision("decision-125")
+async def test_with_access_token_verification_an_expired_id_token_does_not_sign_out(
+    issuer: Issuer,
+) -> None:
+    app = make_app(http_settings(), access_token_settings(issuer))
+
+    async with app.router.lifespan_context(app):
+        assert await signs_in(app)
+
+    assert f"{BASE}/auth/callback" == ACCESS_AUDIENCE  # the default audience the token names
+    [login] = issuer.authorizations
+    assert "audience" not in login  # nothing the provider might choke on is added
+    assert "audience" not in issuer.token_requests[0]
+
+
+@pytest.mark.anyio
+@pytest.mark.decision("decision-125")
+async def test_the_default_still_refuses_the_expired_id_token(issuer: Issuer) -> None:
+    _ = access_token_settings(issuer)  # the issuer as Cloudflare Access, the server as before
+    app = make_app(http_settings(), oidc_settings(issuer.url))
+
+    async with app.router.lifespan_context(app):
+        assert not await signs_in(app)
+
+
+@pytest.mark.anyio
+@pytest.mark.decision("decision-125")
+@pytest.mark.parametrize(
+    ("claims", "signer", "kid"),
+    [
+        ({"aud": ["another-audience"]}, None, None),
+        ({"aud": None}, None, None),
+        ({"iss": "https://elsewhere.example"}, None, None),
+        (EXPIRED, None, None),
+        ({"scope": ["email"]}, None, None),
+        ({}, None, "unknown-key"),
+        ({}, OTHER_KEY, "stub-key"),
+    ],
+    ids=["audience", "no-audience", "issuer", "expired", "no-openid", "unknown-kid", "bad-sig"],
+)
+async def test_an_access_token_that_fails_a_check_signs_nobody_in(
+    issuer: Issuer, claims: dict[str, object], signer: jwk.RSAKey | None, kid: str | None
+) -> None:
+    oidc = access_token_settings(issuer)
+    issuer.access_claims, issuer.signer, issuer.kid = claims, signer, kid
+    app = make_app(http_settings(), oidc)
+
+    async with app.router.lifespan_context(app):
+        assert not await signs_in(app)
+
+
+@pytest.mark.anyio
+@pytest.mark.decision("decision-125")
+async def test_an_opaque_access_token_signs_nobody_in(issuer: Issuer) -> None:
+    oidc = access_token_settings(issuer)
+    issuer.access_claims = None
+    app = make_app(http_settings(), oidc)
+
+    async with app.router.lifespan_context(app):
+        assert not await signs_in(app)
+
+
+@pytest.mark.anyio
+@pytest.mark.decision("decision-125")
+async def test_the_audience_of_the_access_token_can_be_configured(issuer: Issuer) -> None:
+    oidc = access_token_settings(issuer, audience="api://paperless-mcp")
+    issuer.access_claims = {"aud": "api://paperless-mcp"}
+    app = make_app(http_settings(), oidc)
+
+    async with app.router.lifespan_context(app):
+        assert await signs_in(app)
+
+
+@pytest.mark.anyio
+@pytest.mark.decision("decision-125")
+async def test_a_configured_audience_replaces_the_callback(issuer: Issuer) -> None:
+    oidc = access_token_settings(issuer, audience="api://paperless-mcp")
+    app = make_app(http_settings(), oidc)  # the token names the callback only
+
+    async with app.router.lifespan_context(app):
+        assert not await signs_in(app)
+
+
+@pytest.mark.decision("decision-125")
+def test_an_audience_without_access_token_verification_refuses_to_start(issuer: Issuer) -> None:
+    message = refusal(http_settings(), oidc_settings(issuer.url, audience="api://paperless-mcp"))
+
+    assert "PAPERLESS_MCP_OIDC_AUDIENCE" in message
+    assert "PAPERLESS_MCP_OIDC_VERIFY=access_token" in message
