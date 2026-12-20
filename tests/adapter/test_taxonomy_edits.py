@@ -313,6 +313,33 @@ async def test_renaming_a_select_field_sends_its_options_along(
     }
 
 
+async def test_renaming_a_select_field_with_a_null_option_sends_only_its_options(
+    make_client: ClientFactory,
+) -> None:
+    """Paperless 3.6.2 can store a null select option (GitHub issue #247)."""
+    stored = {"select_options": [None, *OPTIONS]}
+    select = wire("custom_field", 7, "Old", data_type="select", extra_data=stored)
+    server = Recording(
+        httpx2.Response(200, json=select),
+        updated("custom_field", data_type="select", extra_data=stored),
+    )
+
+    item = await PaperlessTaxonomyWriter(make_client(server)).update_taxonomy_item(
+        "custom_field", 7, TaxonomyValues(name="New")
+    )
+
+    assert server.sent[1][2] == {
+        "name": "New",
+        "extra_data": {
+            "select_options": [{"id": "aaaa", "label": "alpha"}, {"id": "bbbb", "label": "beta"}]
+        },
+    }
+    assert item.select_options == (
+        SelectOption(id="aaaa", label="alpha"),
+        SelectOption(id="bbbb", label="beta"),
+    )
+
+
 async def test_renaming_another_custom_field_sends_just_the_name(
     make_client: ClientFactory,
 ) -> None:
