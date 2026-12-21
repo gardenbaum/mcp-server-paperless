@@ -18,3 +18,4 @@ definition_of_done:
   - "just check passes locally and all required CI checks are green on the PR"
   - "Snapshot, gate or decision changes are deliberate and explained in the PR description"
   - "Merged to main through the task's own pull request"
+backlog_data_version: "v2.0.2"
