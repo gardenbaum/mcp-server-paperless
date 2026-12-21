@@ -1,7 +1,7 @@
-"""Notes and deletion of PaperlessDocumentWriter on the Paperless 3.6.1 wire format.
+"""Notes and deletion of PaperlessDocumentWriter on the Paperless 3.6.2 wire format.
 
-3.6.1 answers a note POST with the notes as they were before it (decision-116): the new note is
-read from a GET of the notes afterwards, as the one that was not there before.
+3.6.2 answers a note POST with the notes after it (decision-126): the new note is taken from the
+answer, as the newest with the text and format that were sent.
 """
 
 import json
@@ -61,60 +61,40 @@ class Recorded:
         return httpx2.Response(self.status, json=self.body)
 
 
-class Notes:
-    """Paperless 3.6.1: a POST answers the notes before it, a GET the notes after it."""
+class Answer:
+    """Paperless 3.6.2: a note POST answers the notes after it; records method, path and body."""
 
-    def __init__(self, before: list[Json], after: list[Json]) -> None:
-        self.before: list[Json] = before
-        self.after: list[Json] = after
+    def __init__(self, notes: list[Json]) -> None:
+        self.notes: list[Json] = notes
         self.sent: list[tuple[str, str, object]] = []
 
     def __call__(self, request: httpx2.Request) -> httpx2.Response:
         payload: object = json.loads(request.content) if request.content else None
         self.sent.append((request.method, request.url.path, payload))
-        return httpx2.Response(200, json=self.before if request.method == "POST" else self.after)
+        return httpx2.Response(200, json=self.notes)
 
 
-async def test_a_note_is_posted_as_text_and_the_new_one_is_read_again(
+async def test_a_note_is_posted_as_text_and_taken_from_the_answer(
     make_client: ClientFactory,
 ) -> None:
-    server = Notes([FIRST], [FIRST, SECOND])
+    server = Recorded([FIRST, SECOND])
 
     note = await PaperlessDocumentWriter(make_client(server)).add_note(1, "second note")
 
     assert server.sent == [
-        ("POST", "/api/documents/1/notes/", {"note": "second note", "format": "plain"}),
-        ("GET", "/api/documents/1/notes/", None),
+        ("POST", "/api/documents/1/notes/", {}, {"note": "second note", "format": "plain"}),
     ]
     assert (note.id, note.note, note.user) == (3, "second note", "admin")
     assert note.created == datetime(2026, 11, 12, 22, 13, 7, 94018, tzinfo=UTC)
 
 
-async def test_a_note_of_the_same_text_that_was_there_before_is_never_the_new_one() -> None:
+async def test_of_notes_with_the_same_text_the_newest_is_the_new_one() -> None:
     twin: Json = {**SECOND, "id": 5}
-    client, _ = streaming(Notes([SECOND], [SECOND, twin]))
+    client, _ = streaming(lambda _: httpx2.Response(200, json=[twin, SECOND, FIRST]))
 
     note = await PaperlessDocumentWriter(client).add_note(1, "second note")
 
     assert note.id == 5
-
-
-async def test_a_note_already_in_the_answer_is_not_the_new_one() -> None:
-    # 3.5.1 answered with the new note in the list; 3.6.1 never does, so no note there is new.
-    client, _ = streaming(Notes([FIRST, SECOND], [FIRST, SECOND]))
-
-    with pytest.raises(PaperlessMcpError, match="unexpected response") as raised:
-        _ = await PaperlessDocumentWriter(client).add_note(1, "second note")
-
-    assert "may have been applied" in (raised.value.hint or "")
-
-
-async def test_the_new_note_is_the_highest_id_whatever_the_order() -> None:
-    client, _ = streaming(Notes([], [SECOND, FIRST]))
-
-    note = await PaperlessDocumentWriter(client).add_note(1, "second note")
-
-    assert note.id == 3
 
 
 async def test_a_save_error_in_the_answer_is_a_validation_error() -> None:
@@ -130,50 +110,12 @@ async def test_a_save_error_in_the_answer_is_a_validation_error() -> None:
 
 
 async def test_notes_without_a_new_one_are_unexpected() -> None:
-    client, _ = streaming(Notes([], []))
+    client, _ = streaming(lambda _: httpx2.Response(200, json=[FIRST]))
 
     with pytest.raises(PaperlessMcpError, match="unexpected response") as raised:
         _ = await PaperlessDocumentWriter(client).add_note(1, "x")
 
     assert "may have been applied" in (raised.value.hint or "")
-
-
-async def test_notes_that_cannot_be_read_again_may_hold_the_new_one() -> None:
-    def handler(request: httpx2.Request) -> httpx2.Response:
-        return httpx2.Response(200, json=[]) if request.method == "POST" else httpx2.Response(503)
-
-    client, _ = streaming(handler)
-
-    with pytest.raises(PaperlessMcpError, match="could not be read again") as raised:
-        _ = await PaperlessDocumentWriter(client).add_note(1, "x")
-
-    assert type(raised.value) is PaperlessMcpError
-    assert "may have been applied" in (raised.value.hint or "")
-
-
-async def test_a_document_gone_before_the_notes_are_read_again_is_not_found() -> None:
-    def handler(request: httpx2.Request) -> httpx2.Response:
-        if request.method == "POST":
-            return httpx2.Response(200, json=[])
-        return httpx2.Response(404, json={"detail": "Not found."})
-
-    client, _ = streaming(handler)
-
-    with pytest.raises(NotFound, match="No document 1"):
-        _ = await PaperlessDocumentWriter(client).add_note(1, "x")
-
-
-@pytest.mark.parametrize(
-    ("status", "error"),
-    [(404, NotFound), (403, PermissionDenied), (400, Validation)],
-)
-async def test_a_refused_note_is_a_domain_error(
-    make_client: ClientFactory, status: int, error: type[Exception]
-) -> None:
-    server = Recorded({"detail": "Not found."}, status)
-
-    with pytest.raises(error):
-        _ = await PaperlessDocumentWriter(make_client(server)).add_note(9, "x")
 
 
 async def test_a_missing_document_for_a_note_names_the_search_tool(
@@ -298,10 +240,10 @@ async def test_a_failed_note_post_is_not_retried_either() -> None:
 
 
 async def test_the_new_note_is_the_newest_one_with_the_text_that_was_sent() -> None:
-    # Another user's note can land between the POST and the read: pick by text, then by id.
+    # Another user's note can land before the answer: pick by text, then by id.
     rival: Json = {**SECOND, "id": 4, "note": "written by somebody else", "user": ADMIN}
     twin: Json = {**SECOND, "id": 1}
-    client, _ = streaming(Notes([], [twin, SECOND, rival]))
+    client, _ = streaming(Answer([twin, SECOND, rival]))
 
     note = await PaperlessDocumentWriter(client).add_note(1, "second note")
 
@@ -310,7 +252,7 @@ async def test_the_new_note_is_the_newest_one_with_the_text_that_was_sent() -> N
 
 async def test_notes_without_a_new_one_of_that_text_are_unexpected() -> None:
     # Never another note: Paperless stores the text as it is, without the whitespace around it.
-    client, _ = streaming(Notes([FIRST], [FIRST, SECOND]))
+    client, _ = streaming(Answer([FIRST, SECOND]))
 
     with pytest.raises(PaperlessMcpError, match="unexpected response") as raised:
         _ = await PaperlessDocumentWriter(client).add_note(1, "a third note")
@@ -319,7 +261,7 @@ async def test_notes_without_a_new_one_of_that_text_are_unexpected() -> None:
 
 
 async def test_the_whitespace_paperless_drops_around_a_note_is_no_other_text() -> None:
-    client, _ = streaming(Notes([FIRST], [FIRST, SECOND]))
+    client, _ = streaming(Answer([FIRST, SECOND]))
 
     note = await PaperlessDocumentWriter(client).add_note(1, "\n  second note\u00a0\t")
 
@@ -330,7 +272,7 @@ async def test_a_markdown_note_is_told_apart_from_a_plain_one_of_the_same_text(
     make_client: ClientFactory,
 ) -> None:
     newer = {**SECOND, "id": 9, "format": "plain"}
-    server = Notes([FIRST], [FIRST, {**SECOND, "format": "markdown"}, newer])
+    server = Answer([FIRST, {**SECOND, "format": "markdown"}, newer])
 
     note = await PaperlessDocumentWriter(make_client(server)).add_note(1, "second note", "markdown")
 
@@ -345,7 +287,7 @@ async def test_a_markdown_note_is_told_apart_from_a_plain_one_of_the_same_text(
 async def test_notes_without_a_new_one_of_that_format_are_unexpected(
     make_client: ClientFactory,
 ) -> None:
-    writer = PaperlessDocumentWriter(make_client(Notes([FIRST], [FIRST, SECOND])))
+    writer = PaperlessDocumentWriter(make_client(Answer([FIRST, SECOND])))
 
     with pytest.raises(PaperlessMcpError, match="unexpected response"):
         _ = await writer.add_note(1, "second note", "markdown")

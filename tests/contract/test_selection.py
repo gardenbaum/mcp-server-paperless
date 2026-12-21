@@ -258,15 +258,21 @@ async def test_rows_leave_out_what_the_user_may_not_see(backend: Backend) -> Non
 
 
 @pytest.mark.contract(ROWS)
-async def test_rows_hold_notes_also_for_a_user_who_may_not_view_notes(backend: Backend) -> None:
-    # The reader lacks `view_note`: the notes endpoint refuses, the list does not.
+@pytest.mark.decision("decision-126")
+async def test_rows_and_records_hold_no_notes_for_a_user_who_may_not_view_notes(
+    backend: Backend,
+) -> None:
+    # 3.6.2 empties the notes of a document for a user without `view_note` (#15077).
     public = await seeded(backend.admin, PUBLIC)
 
     found = await row(backend.reader, public, "notes")
+    record = await backend.reader.documents.get_document(public)
 
     with pytest.raises(PermissionDenied):
         _ = await backend.reader.documents.list_document_notes(public)
-    assert [note.note for note in found.notes or ()] == [PUBLIC_NOTE]
+    assert found.notes == ()
+    assert record.notes_count == 0
+    assert (await backend.admin.documents.get_document(public)).notes_count == 1
 
 
 @pytest.mark.contract(ROWS)
