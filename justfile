@@ -80,9 +80,9 @@ backlog-install:
     npm install --global backlog.md@latest
     backlog --version
 
-# Install the latest Backlog.md CLI and refresh the managed block of CLAUDE.md and AGENTS.md with it,
-# non-interactively (the CLI's own menu is driven through a pseudo-terminal; only that block may
-# change, see scripts/backlog_instructions.py). Review and commit the diff.
+# Install the latest Backlog.md CLI, let it upgrade the data in backlog/ and refresh the managed
+# block of CLAUDE.md and AGENTS.md with it, non-interactively (`backlog init` on a scratch copy;
+# only that block may change, see scripts/backlog_instructions.py). Review and commit the diff.
 backlog-update: backlog-install
     uv run python scripts/backlog_instructions.py refresh CLAUDE.md AGENTS.md
 
@@ -507,9 +507,11 @@ drift-issue report="drift-report.md":
             --comment "Resolved: the vendored Paperless reference matches the latest 3.x release again."
     fi
 
-# Compare the latest backlog.md release on npm with the `backlog.md-instructions-version` header of
-# CLAUDE.md and AGENTS.md (weekly job; PLMCP-50). Needs npm and the network; changes nothing in the
-# repository. DRIFT_REPORT=path also copies the report there (backlog-drift-issue reads it); the
+# Compare what the latest backlog.md release ships (instructions version and data version, read
+# from a scratch project the installed CLI initialises) with the `backlog.md-instructions-version`
+# header of CLAUDE.md and AGENTS.md and the data version in backlog/config.yml (weekly job;
+# PLMCP-50, PLMCP-138). Needs npm, the network and the latest CLI (`just backlog-install`); changes
+# nothing in the repository. DRIFT_REPORT=path also copies the report there (backlog-drift-issue reads it); the
 # exit code is 0 with or without drift.
 backlog-drift-check:
     #!/usr/bin/env bash

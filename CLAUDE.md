@@ -11,10 +11,11 @@ This project uses Backlog.md for tasks (plans, acceptance criteria, Q&A), drafts
 
 ## Project exception: decision bodies
 
-Backlog.md's CLI can set a decision's title and status but not its body. For decisions
-(`backlog/decisions/`) only: create them and change their status with the CLI
-(`backlog decision create` / `backlog decision edit`), then write the body (Context, Decision,
-Consequences, Enforcement) directly in the file. Never edit a decision's frontmatter by hand.
+Backlog.md's CLI (2.x) sets a decision's title, status, Context, Decision, Consequences and
+Alternatives, but has no option for the Enforcement section this project adds. For decisions
+(`backlog/decisions/`) only: create them and set those fields with the CLI
+(`backlog decision create` / `backlog decision edit`), then write the Enforcement section directly
+in the file. Never edit a decision's frontmatter by hand.
 
 ## Project: mcp-server-paperless
 

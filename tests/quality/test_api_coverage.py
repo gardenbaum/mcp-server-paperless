@@ -901,6 +901,14 @@ def test_the_status_of_a_task_comes_from_its_file_and_an_archived_task_is_closed
     }
 
 
+def test_a_task_in_the_completed_folder_keeps_the_status_of_its_file(tmp_path: Path) -> None:
+    completed = tmp_path / "backlog" / "completed"
+    completed.mkdir(parents=True)
+    _ = (completed / "plmcp-4 - Done.md").write_text("---\nid: PLMCP-4\nstatus: Done\n---\n")
+
+    assert backlog_statuses(tmp_path) == {"PLMCP-4": "Done"}
+
+
 def test_the_table_names_the_covering_tools_the_open_tasks_and_the_unused_fields() -> None:
     covered = {GET_ONE: used("query:fields")}
     entries = [

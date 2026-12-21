@@ -21,7 +21,13 @@ INSTALL = "uv tool install rust-just --constraints .github/tools/requirements.tx
 # Folders no maintained file lives in; of the hidden ones only these hold any.
 SKIPPED = {"mutants", "node_modules", "__pycache__", "dist", "htmlcov"}
 HIDDEN = {".github", ".claude-plugin", ".cursor-plugin"}
-HISTORY = ("backlog/archive/", "backlog/decisions/", "backlog/tasks/", "docs/vendor/")
+HISTORY = (
+    "backlog/archive/",
+    "backlog/completed/",
+    "backlog/decisions/",
+    "backlog/tasks/",
+    "docs/vendor/",
+)
 DIGEST = re.compile(r"^\s*(?:FROM|image:)\s+\S+@sha256:[0-9a-f]{64}", re.MULTILINE)
 VERSION_UPDATES = ["version-update:semver-major", "version-update:semver-minor"]
 MAJOR = ["version-update:semver-major"]

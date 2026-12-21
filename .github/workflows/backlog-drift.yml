@@ -1,8 +1,8 @@
 name: Backlog.md drift check
 
-# Weekly and on demand (PLMCP-50): compare the latest backlog.md release on npm with the
-# `backlog.md-instructions-version` header of CLAUDE.md and AGENTS.md and open a GitHub issue
-# when they are behind. At most one issue stays open (label backlog-drift); a later run refreshes
+# Weekly and on demand (PLMCP-50, PLMCP-138): install the latest backlog.md release, compare the
+# instructions and data version it ships with the `backlog.md-instructions-version` header of
+# CLAUDE.md and AGENTS.md and backlog/config.yml, and open a GitHub issue when they are behind. At most one issue stays open (label backlog-drift); a later run refreshes
 # it, and a run without drift closes it. Fix: `just backlog-update`, review, commit.
 on:
   schedule:
@@ -43,6 +43,9 @@ jobs:
 
       - name: Sync dependencies
         run: uv sync --locked
+
+      - name: Install the latest Backlog.md CLI
+        run: just backlog-install
 
       - name: Compare the latest backlog.md release with the instructions
         run: just backlog-drift-check
