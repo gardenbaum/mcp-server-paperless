@@ -211,14 +211,18 @@ async def test_an_update_can_clear_the_sort_and_the_page_size_and_all_rules(
 
 
 @pytest.mark.contract(UPDATE)
-async def test_paperless_accepts_a_rename_to_a_name_that_is_taken(backend: Backend) -> None:
+@pytest.mark.decision("decision-126")
+async def test_a_rename_to_a_name_that_is_taken_is_rejected(backend: Backend) -> None:
+    # 3.6.2 checks the owner / name constraint also on an update without the owner (#14960).
     ports = backend.admin
     first = await ports.view_writes.create_saved_view(scratch(), ViewValues())
     second = await ports.view_writes.create_saved_view(scratch(), ViewValues())
 
-    after = await ports.view_writes.update_saved_view(second.id, ViewValues(name=first.name))
+    with pytest.raises(Validation, match="unique constraint"):
+        _ = await ports.view_writes.update_saved_view(second.id, ViewValues(name=first.name))
+    kept = await ports.view_writes.update_saved_view(second.id, ViewValues(name=second.name))
 
-    assert after.name == first.name
+    assert kept.name == second.name
 
 
 @pytest.mark.contract(UPDATE)
