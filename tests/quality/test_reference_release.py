@@ -1,4 +1,4 @@
-"""The reference release (decision-116).
+"""The reference release (decision-126).
 
 One release in the justfile, the E2E stack, the E2E helpers and the vendored docs, and the docs
 name it as the minimum.
@@ -24,7 +24,7 @@ def pinned() -> str:
     return found[1]
 
 
-@pytest.mark.decision("decision-116")
+@pytest.mark.decision("decision-126")
 def test_the_stack_the_helpers_and_the_vendored_docs_are_the_release_of_the_justfile() -> None:
     version = pinned()
     compose = re.search(
@@ -43,7 +43,7 @@ def test_the_stack_the_helpers_and_the_vendored_docs_are_the_release_of_the_just
     assert compose[2] == upstream[2]
 
 
-@pytest.mark.decision("decision-116")
+@pytest.mark.decision("decision-126")
 @pytest.mark.parametrize("page", ["README.md", "docs/configuration.md", "plugin/README.md"])
 def test_the_docs_name_the_reference_release_as_the_minimum(page: str) -> None:
     assert re.search(rf"{re.escape(pinned())} or later|{re.escape(pinned())} and later", read(page))
