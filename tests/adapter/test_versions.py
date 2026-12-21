@@ -36,6 +36,7 @@ PDF = b"%PDF-1.4 version"
 VERSION: Json = {
     "id": 7,
     "added": "2026-11-13T03:20:41.220934Z",
+    "version_index": 2,
     "version_label": "second",
     "checksum": "83f3212313489c6c",
     "is_root": False,

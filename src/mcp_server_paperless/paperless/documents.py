@@ -985,13 +985,12 @@ class PaperlessDocumentWriter:
     ) -> Note:
         """See ``DocumentWriter.add_note``.
 
-        Paperless 3.6.1 answers 200 with the notes as they were before the POST (decision-116),
-        or with ``{"error": ...}`` and status 200 when it could not save the note. The notes are
-        therefore read again, and the new note is the newest one that was not in the answer, with
-        the text and format that were sent, without the whitespace around the text, which
-        Paperless drops; others may add notes meanwhile, and notes without it are unusable. A 403
-        means the global note permission is missing, the document is hidden, or the user may not
-        change it.
+        Paperless 3.6.2 answers 200 with every note of the document after the POST (decision-126),
+        or with ``{"error": ...}`` and status 200 when it could not save the note. The new note is
+        the newest one in the answer with the text and format that were sent, without the
+        whitespace around the text, which Paperless drops; others may add notes meanwhile, and an
+        answer without it is unusable. A 403 means the global note permission is missing, the
+        document is hidden, or the user may not change it.
         """
         try:
             answer = await self._client.call(
@@ -1005,20 +1004,10 @@ class PaperlessDocumentWriter:
         if isinstance(answer.root, _SaveError):
             message = "Paperless could not save the note."
             raise Validation(message, hint="Check the Paperless log for the reason.")
-        before = {row.id for row in answer.root}
-        try:
-            after = await self._client.call("GET", f"{PATH}{document_id}/notes/", _Notes)
-        except NotFound:
-            raise unseen_document(document_id) from None
-        except PaperlessMcpError as error:
-            message = f"The note was sent, but the notes could not be read again: {error.message}"
-            raise PaperlessMcpError(message, hint=MAY_BE_APPLIED) from None
         mine = [
             row
-            for row in after.root
-            if row.id not in before
-            and row.note.strip() == text.strip()
-            and row.format == note_format
+            for row in answer.root
+            if row.note.strip() == text.strip() and row.format == note_format
         ]
         if not mine:
             message = f"Paperless sent an unexpected response for POST {PATH}{document_id}/notes/."

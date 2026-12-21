@@ -224,14 +224,11 @@ async def test_a_write_sends_the_display_settings_and_an_update_clears_them(
         (None, None),
         ([], ()),
         (["title", "custom_field_7"], ("title", "custom_field_7")),
-        # What the check of Paperless lets through, too (probe P4 of PLMCP-88.1).
-        ("", None),
-        ({}, None),
-        ({"title": 1}, None),
+        # 3.6.2 sends a list or null only (#14954, decision-126); a name it does not know stays.
         (["xcustom_field_3"], ("xcustom_field_3",)),
     ],
 )
-async def test_odd_stored_display_fields_do_not_hide_the_view(
+async def test_stored_display_fields_are_read_as_they_are(
     make_client: ClientFactory, stored: object, shown: tuple[str, ...] | None
 ) -> None:
     row = {**WIRE, "display_mode": "", "display_fields": stored}

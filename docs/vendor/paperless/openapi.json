@@ -13015,6 +13015,10 @@
             "type": "string",
             "format": "date-time"
           },
+          "version_index": {
+            "type": "integer",
+            "nullable": true
+          },
           "version_label": {
             "type": "string",
             "nullable": true
@@ -13030,7 +13034,8 @@
         "required": [
           "added",
           "id",
-          "is_root"
+          "is_root",
+          "version_index"
         ]
       },
       "DocumentVersionRequest": {
@@ -16427,8 +16432,12 @@
             ]
           },
           "display_fields": {
-            "nullable": true,
-            "title": "Document display fields"
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "nullable": true
           },
           "owner": {
             "type": "integer",
@@ -17806,8 +17815,11 @@
             ]
           },
           "display_fields": {
-            "nullable": true,
-            "title": "Document display fields"
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
           },
           "owner": {
             "type": "integer",
@@ -17959,8 +17971,12 @@
             ]
           },
           "display_fields": {
-            "nullable": true,
-            "title": "Document display fields"
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "nullable": true
           },
           "owner": {
             "type": "integer",
@@ -19295,6 +19311,10 @@
             "type": "string",
             "nullable": true
           },
+          "version_index": {
+            "type": "integer",
+            "nullable": true
+          },
           "is_root": {
             "type": "boolean"
           }
@@ -19302,7 +19322,8 @@
         "required": [
           "added",
           "id",
-          "is_root"
+          "is_root",
+          "version_index"
         ]
       },
       "User": {

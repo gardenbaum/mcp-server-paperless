@@ -3,7 +3,7 @@ _default:
 
 # Paperless-ngx release whose API schema and docs are vendored (docs/vendor/paperless) and the
 # reference version for development and E2E. Single source: bump here, then `just docs-sync-paperless`.
-PAPERLESS_VERSION := "3.6.1"
+PAPERLESS_VERSION := "3.6.2"
 
 # Refresh the vendored FastMCP docs to the latest stable release tag (highest vX.Y.Z; no
 # pre-releases). Only the docs/ subtree is copied, FastMCP's repo-root files (its own
