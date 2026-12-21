@@ -297,7 +297,7 @@ def writer(state: FakeState, user: str) -> FakePaperless:
 @pytest.mark.decision("decision-43")
 async def test_the_fake_is_the_reference_release() -> None:
     assert (await FakePaperless(seeded(), user="admin").get_overview()).paperless_version == (
-        "3.6.1"
+        "3.6.2"
     )
 
 

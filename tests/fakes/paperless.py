@@ -1,6 +1,6 @@
 """FakePaperless: an in-memory Paperless that implements the domain ports (design 9.1).
 
-It behaves like 3.6.1, the reference and oldest supported release (decision-116).
+It behaves like 3.6.2, the reference and oldest supported release (decision-126).
 
 Services and tools are tested against it instead of mocks. The contract suite (tests/contract)
 runs the same tests against it and against the adapter on live Paperless, so it cannot drift.
@@ -14,7 +14,7 @@ runs the same tests against it and against the adapter on live Paperless, so it 
   tool that writes fails its own tests. tests/contract/test_coverage.py checks that every
   method of a `*Writer` port is decorated.
 
-Adding a port method: implement it here with Paperless 3.6.1's behaviour (read the view in the
+Adding a port method: implement it here with Paperless 3.6.2's behaviour (read the view in the
 Paperless source of the tag, not the docs alone), extend the state only as far as it needs, and
 write its contract tests.
 """
@@ -286,7 +286,7 @@ MAX_TITLE = 128
 # And of version labels.
 MAX_LABEL = 64
 
-VERSION = "3.6.1"
+VERSION = "3.6.2"
 API_VERSION = 10
 
 # A PDF that is taken but cannot be consumed (the live tests fail their tasks with it too).
@@ -1302,7 +1302,7 @@ class FakePaperless:
         record = _record(document, self.user)
         return {
             **record.model_dump(exclude={"notes_count", "versions"}),
-            "notes": tuple(document.notes),
+            "notes": tuple(_notes(document, self.user)),
             "version_count": len(document.versions),
         }
 
@@ -3585,7 +3585,8 @@ class FakePaperless:
     async def update_saved_view(self, view_id: int, values: ViewValues) -> SavedView:
         """`ViewWriter.update_saved_view` (SavedViewViewSet partial update).
 
-        Unlike a create, an update accepts a name another view of the user already has.
+        A new name another view of the same owner already has is rejected, as on a create: 3.6.2
+        checks the constraint also when the update does not carry the owner (decision-126).
 
         Raises:
             NotFound: No such view, or the user may not see it.
@@ -3602,6 +3603,9 @@ class FakePaperless:
         check_rules(values.filter_rules or ())
         check_page_size(values.page_size)
         check_display(values, {f.id for f in self.state.custom_fields})
+        others = (v for v in self.state.saved_views if v is not view and v.owner == view.owner)
+        if name != view.name and any(v.name == name for v in others):
+            reject("error", "Object violates owner / name unique constraint")
         view.name = name
         if values.filter_rules is not None:
             view.filter_rules = values.filter_rules
@@ -4959,6 +4963,11 @@ def _ordered(
     return sorted(documents, key=key, reverse=ordering.startswith("-"))
 
 
+def _notes(document: FakeDocument, user: FakeUser) -> list[Note]:
+    """The notes a document shows the user: none without `view_note` (3.6.2, decision-126)."""
+    return document.notes if user.has("view_note") else []
+
+
 def _record(
     document: FakeDocument, user: FakeUser, *, report_change: bool = True
 ) -> DocumentRecord:
@@ -4981,7 +4990,7 @@ def _record(
         original_file_name=document.original_filename,
         mime_type=document.mime_type,
         page_count=document.page_count,
-        notes_count=len(document.notes),
+        notes_count=len(_notes(document, user)),
         versions=tuple(document.versions),
         user_can_change=document.changeable_by(user) if report_change else None,
     )

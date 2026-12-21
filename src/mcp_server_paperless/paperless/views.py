@@ -4,9 +4,9 @@ Paperless filters the list by the user's permissions and answers 403 to a user w
 ``view_savedview`` permission.
 """
 
-from typing import TYPE_CHECKING, Annotated, cast
+from typing import TYPE_CHECKING
 
-from pydantic import BaseModel, BeforeValidator
+from pydantic import BaseModel
 
 from mcp_server_paperless.domain.errors import NotFound, PaperlessMcpError
 from mcp_server_paperless.domain.views import FilterRule, SavedView
@@ -24,11 +24,6 @@ class _Rule(BaseModel):
     value: str | None = None
 
 
-def _list_or_none(value: object) -> object:
-    """Paperless checks ``display_fields`` by iterating: it also stores a text or an object."""
-    return cast("object", value) if isinstance(value, list) else None
-
-
 class _Row(BaseModel):
     id: int
     name: str
@@ -37,7 +32,7 @@ class _Row(BaseModel):
     page_size: int | None
     icon: str
     display_mode: str | None
-    display_fields: Annotated[tuple[str, ...] | None, BeforeValidator(_list_or_none)]
+    display_fields: tuple[str, ...] | None
     owner: int | None
     user_can_change: bool
     filter_rules: list[_Rule]
