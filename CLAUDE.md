@@ -1,34 +1,21 @@
 
 <!-- BACKLOG.MD GUIDELINES START -->
-<!-- backlog.md-instructions-version: 1.57.4 -->
-<CRITICAL_INSTRUCTION>
+<!-- backlog.md-instructions-version: 2.0.0 -->
+## Backlog.md
 
-## Backlog.md Workflow
+This project uses Backlog.md for tasks (plans, acceptance criteria, Q&A), drafts, milestones, docs and project decisions.
 
-This project uses Backlog.md for task and project management.
-
-**At the beginning of each conversation in this project, run `backlog instructions overview` before answering or taking action. Re-read it only if you have not read it yet in the current conversation.**
-
-Use the overview to decide whether to search, read, create, or update Backlog tasks.
-
-Before task lifecycle actions, read the matching detailed guide:
-- `backlog instructions task-creation` before creating or splitting tasks
-- `backlog instructions task-execution` before planning, changing status or assignee, adding a plan or implementation notes, or implementing task work
-- `backlog instructions task-finalization` before checking acceptance criteria, writing final summaries, or moving tasks to terminal statuses
-
-Use `backlog <command> --help` before running unfamiliar commands. Help shows options, fields, and examples.
-
-Do not edit Backlog task, draft, document, decision, or milestone markdown files directly. Use the `backlog` CLI so metadata, relationships, and history stay consistent.
-
-</CRITICAL_INSTRUCTION>
+- `backlog agent-instructions` — Start here for Backlog work.
+- `backlog <command> --help` — Commands and options (record changes via CLI only).
 <!-- BACKLOG.MD GUIDELINES END -->
 
 ## Project exception: decision bodies
 
-Backlog.md's CLI can set a decision's title and status but not its body. For decisions
-(`backlog/decisions/`) only: create them and change their status with the CLI
-(`backlog decision create` / `backlog decision edit`), then write the body (Context, Decision,
-Consequences, Enforcement) directly in the file. Never edit a decision's frontmatter by hand.
+Backlog.md's CLI (2.x) sets a decision's title, status, Context, Decision, Consequences and
+Alternatives, but has no option for the Enforcement section this project adds. For decisions
+(`backlog/decisions/`) only: create them and set those fields with the CLI
+(`backlog decision create` / `backlog decision edit`), then write the Enforcement section directly
+in the file. Never edit a decision's frontmatter by hand.
 
 ## Project: mcp-server-paperless
 

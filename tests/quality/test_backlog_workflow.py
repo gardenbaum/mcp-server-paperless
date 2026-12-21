@@ -102,3 +102,9 @@ def test_the_check_recipe_exit_code_is_the_scripts_drift_code() -> None:
     assert (
         f"status == {scheduled_jobs.DRIFT_EXIT_CODE}" in JUSTFILE.split("backlog-drift-check:")[1]
     )
+
+
+def test_the_latest_cli_is_installed_before_the_check() -> None:
+    runs = [step.get("run") for step in steps()]
+
+    assert runs.index("just backlog-install") < runs.index("just backlog-drift-check")

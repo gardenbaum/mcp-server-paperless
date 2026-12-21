@@ -492,10 +492,13 @@ _FRONT = re.compile(r"^---\n(.*?)\n---", re.DOTALL)
 def backlog_statuses(root: Path) -> dict[str, str]:
     """Task id to status from the task files; an archived task is `Archived`.
 
+    Backlog.md 2.x keeps finished tasks in `completed/` with their own status, and parked ones in
+    `archive/tasks/`.
+
     The files are read directly, so the test runs where the `backlog` CLI is not installed.
     """
     found: dict[str, str] = {}
-    for folder, archived in (("tasks", False), ("archive/tasks", True)):
+    for folder, archived in (("tasks", False), ("completed", False), ("archive/tasks", True)):
         for path in sorted((root / "backlog" / folder).glob("*.md")):
             front = _FRONT.match(path.read_text(encoding="utf-8"))
             if front is None:

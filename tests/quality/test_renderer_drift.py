@@ -116,6 +116,8 @@ def test_the_workflow_is_the_one_of_backlog_md_with_other_names() -> None:
             {key: part for key, part in mapping(step).items() if key != "name"}
             for step in steps
             if "GITHUB_STEP_SUMMARY" not in str(step)
+            # Only the Backlog.md check needs its CLI installed (PLMCP-138).
+            and mapping(step).get("run") != "just backlog-install"
         ]
 
     assert shape(job) == shape(renamed)
