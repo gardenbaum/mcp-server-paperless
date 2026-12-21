@@ -1,9 +1,10 @@
 ---
-updated_date: '2026-12-15T09:44:56Z'
+updated_date: '2026-12-21T12:46:36Z'
+superseded_by: decision-126
 id: decision-116
 title: paperless-ngx 3.6.1 is the reference and the minimum release
 date: '2026-12-15T09:44:46Z'
-status: accepted
+status: superseded by decision-126
 ---
 ## Context
 

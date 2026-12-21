@@ -91,7 +91,7 @@ Limits.
 | `GET /api/documents/{id}/history/` | `explain_workflow`, `get_document` |  |
 | `GET /api/documents/{id}/metadata/` | `delete_pages`, `download_document`, `edit_pdf`, `email_documents`, `extract_pages` and 11 more |  |
 | `DELETE /api/documents/{id}/notes/` | `delete_note` |  |
-| `GET /api/documents/{id}/notes/` | `add_note`, `add_notes`, `delete_note`, `get_document`, `read_documents` |  |
+| `GET /api/documents/{id}/notes/` | `add_notes`, `delete_note`, `get_document`, `read_documents` |  |
 | `POST /api/documents/{id}/notes/` | `add_note`, `add_notes` |  |
 | `GET /api/documents/{id}/preview/` |  | excluded, "Alle wie empfohlen" (2026-11-24, backlog/decisions/decision-99 - Left-out-of-the-rest-of-the-Paperless-API-what-another-way-does-what-the-server-must-not-touch-and-what-does-nothing.md) |
 | `GET /api/documents/{id}/root/` | `empty_trash`, `upload_document`, `upload_document_version`, `upload_documents` |  |
