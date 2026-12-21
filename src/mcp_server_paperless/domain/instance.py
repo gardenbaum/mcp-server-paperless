@@ -18,8 +18,8 @@ from mcp_server_paperless.domain.urls import text_without_credentials
 # classes reach the LLM in every tools/list, once per use of the class.
 
 
-# The oldest supported paperless-ngx (decision-116), compared with what Paperless reports.
-MINIMUM_RELEASE: Final = (3, 6, 1)
+# The oldest supported paperless-ngx (decision-126), compared with what Paperless reports.
+MINIMUM_RELEASE: Final = (3, 6, 2)
 MINIMUM: Final = ".".join(map(str, MINIMUM_RELEASE))
 _RELEASE = re.compile(r"(\d{1,9})\.(\d{1,9})\.(\d{1,9})", re.ASCII)
 
