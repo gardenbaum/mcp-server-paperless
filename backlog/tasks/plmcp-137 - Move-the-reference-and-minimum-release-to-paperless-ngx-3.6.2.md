@@ -1,11 +1,11 @@
 ---
 id: PLMCP-137
 title: Move the reference and minimum release to paperless-ngx 3.6.2
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-21T12:45:17Z'
-updated_date: '2026-12-21T13:18:07Z'
+updated_date: '2026-12-21T13:47:45Z'
 labels: []
 dependencies: []
 priority: high
@@ -21,19 +21,19 @@ The weekly e2e-latest run 50798494096 (2026-12-21, main 28d3eec) failed on paper
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A new decision supersedes decision-116 and names 3.6.2 as reference and minimum
-- [ ] #2 justfile, E2E compose image (tag and digest), vendored docs, E2E helpers and docs name 3.6.2; MINIMUM_RELEASE is 3.6.2
-- [ ] #3 add_note finds the new note in the answer of the POST as 3.6.2 sends it (fake models 3.6.2)
-- [ ] #4 A rename to a taken name is rejected on the fake as on 3.6.2, in fake and live contract tests
-- [ ] #5 e2e-latest on 3.6.2 passes on the PR branch
+- [x] #1 A new decision supersedes decision-116 and names 3.6.2 as reference and minimum
+- [x] #2 justfile, E2E compose image (tag and digest), vendored docs, E2E helpers and docs name 3.6.2; MINIMUM_RELEASE is 3.6.2
+- [x] #3 add_note finds the new note in the answer of the POST as 3.6.2 sends it (fake models 3.6.2)
+- [x] #4 A rename to a taken name is rejected on the fake as on 3.6.2, in fake and live contract tests
+- [x] #5 e2e-latest on 3.6.2 passes on the PR branch
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Tests written first (red, then green) at every test level the change touches
-- [ ] #2 just check passes locally and all required CI checks are green on the PR
-- [ ] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
-- [ ] #4 Merged to main through the task's own pull request
+- [x] #1 Tests written first (red, then green) at every test level the change touches
+- [x] #2 just check passes locally and all required CI checks are green on the PR
+- [x] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
+- [x] #4 Merged to main through the task's own pull request
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -56,4 +56,12 @@ Read the 3.6.1..3.6.2 diff of paperless-ngx (serialisers.py, views.py). Fixed te
 - view_note (#15077): a document shows no notes to a user without view_note; fake rows and notes_count follow, contract test flipped.
 - Schema: version_index is required in version answers (fixture updated); saved view display_fields is a list or null, so the adapter's lenient validator for text/object values is gone with its three cases.
 Deliberate decision change: decision-126 supersedes decision-116. docs-coverage regenerated (add_note no longer reads GET notes).
+
+Evidence: e2e-latest run 50809368575 on the PR branch against 3.6.2 passed on all 10 shards (shard 9 re-run once after a Docker Hub auth error pulling redis, before any test ran). just check passed locally after the three version literals were fixed; required checks check (3.14), check (3.15), audit green on d706275. Codex review: no findings. Merged as PR 260.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+paperless-ngx 3.6.2 is the reference and minimum release (decision-126 supersedes decision-116). Fixed what 3.6.2 changed: add_note takes the new note from the POST answer again (fresh list, #15094), a saved view rename to a taken name is rejected (#14960), a document shows no notes without view_note (#15077), version_index is required and display_fields is a list or null (#14954). Verified by e2e-latest on 3.6.2 (10/10 shards) and green required checks. Not modelled: mail rule renames to a taken name (no contract test; behaviour unprobed).
+<!-- SECTION:FINAL_SUMMARY:END -->
