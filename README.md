@@ -15,17 +15,19 @@ your documents, by name, and nothing final happens without your yes.
 [![Python 3.14+](https://img.shields.io/badge/python-3.14%2B-3776ab)](https://pypi.org/project/mcp-server-paperless/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/gardenbaum/mcp-server-paperless/blob/main/LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/gardenbaum/mcp-server-paperless?style=social)](https://github.com/gardenbaum/mcp-server-paperless)
+[![Glama score](https://glama.ai/mcp/servers/gardenbaum/mcp-server-paperless/badges/score.svg)](https://glama.ai/mcp/servers/gardenbaum/mcp-server-paperless)
 
 [![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_server-0098FF?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=paperless&inputs=%5B%7B%22type%22%3A%22promptString%22%2C%22id%22%3A%22paperless_url%22%2C%22description%22%3A%22Paperless%20URL%2C%20e.g.%20https%3A%2F%2Fpaperless.example.org%22%7D%2C%7B%22type%22%3A%22promptString%22%2C%22id%22%3A%22paperless_token%22%2C%22description%22%3A%22Paperless%20API%20token%22%2C%22password%22%3Atrue%7D%5D&config=%7B%22command%22%3A%22uvx%22%2C%22args%22%3A%5B%22mcp-server-paperless%40latest%22%5D%2C%22env%22%3A%7B%22PAPERLESS_URL%22%3A%22%24%7Binput%3Apaperless_url%7D%22%2C%22PAPERLESS_TOKEN%22%3A%22%24%7Binput%3Apaperless_token%7D%22%7D%7D)
 [![Install in Cursor](https://img.shields.io/badge/Cursor-Install_server-000000?logo=cursor&logoColor=white)](https://cursor.com/en/install-mcp?name=paperless&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyJtY3Atc2VydmVyLXBhcGVybGVzc0BsYXRlc3QiXSwiZW52Ijp7IlBBUEVSTEVTU19VUkwiOiJodHRwczovL3BhcGVybGVzcy5leGFtcGxlLm9yZyIsIlBBUEVSTEVTU19UT0tFTiI6InlvdXItYXBpLXRva2VuIn19)
 [![Claude Code](https://img.shields.io/badge/Claude_Code-one_command-D97757?logo=claude&logoColor=white)](#claude-code)
 
 [Quick start](#quick-start) · [What you can ask](#what-you-can-ask) · [Comparison](#how-it-compares) ·
-[Toolsets](#toolsets) · [Safety](#how-it-keeps-your-archive-safe) · [Documentation](#documentation)
+[Toolsets](#toolsets) · [Safety](#how-it-keeps-your-archive-safe) · [FAQ](#frequently-asked-questions) ·
+[Documentation](#documentation)
 
 ![Terminal recording: the server finds three electricity bills by the name of the sender, files a new scan from the inbox like the others, and refuses to delete a correspondent for good until the call is repeated with confirm=true. Questions, the yes and tool calls are scripted, the answers are real, shortened, and the documents are invented.](https://raw.githubusercontent.com/gardenbaum/mcp-server-paperless/main/docs/demo/demo.gif)
 
-<sub>Version 0.3.2 against a real paperless-ngx 3.4.2 with invented documents. The questions, the
+<sub>Version 0.3.2 against a real paperless-ngx 3.6.1 with invented documents. The questions, the
 yes and the tool calls are scripted, the answers are the server's own, shortened
 ([how it is recorded](https://github.com/gardenbaum/mcp-server-paperless/blob/main/docs/development.md#demo-recording)).</sub>
 
@@ -119,7 +121,7 @@ sources, not run; ❌ means not found; open an issue if something is wrong or ha
 
 | | Tools by default / in total | Toolsets and read-only mode | Names instead of ids | Confirms what is final | Runs saved views | Notices misread full-text syntax | HTTP | Tested on a real Paperless |
 |---|---|---|---|---|---|---|---|---|
-| **mcp-server-paperless** | 20 / 91 | ✅ opt-in | ✅ tags, types, people, views | ✅ with a preview | ✅ | ✅ | bearer, OIDC | 3.6.2 before every release, newest 3.x weekly |
+| **mcp-server-paperless** | 20 / 118 | ✅ opt-in | ✅ tags, types, people, views | ✅ with a preview | ✅ | ✅ | bearer, OIDC | 3.6.2 before every release, newest 3.x weekly |
 | [OrellBuehler/paperless-mcp](https://github.com/OrellBuehler/paperless-mcp) | 123 / 126 | ✅ all on by default | ❌ | hints only | ❌ | ❌ | bearer, OAuth | ❌ |
 | [freeformz/paperless-ngx-mcp](https://github.com/freeformz/paperless-ngx-mcp) | 123 / 123 | ❌ | ❌ | ❌ | ❌ | ❌ | stdio only | ❌ |
 | [cubinet-code/paperless-ngx-mcp](https://github.com/cubinet-code/paperless-ngx-mcp) | 109 / 109 | ❌ | in results | ✅ | ❌ | ❌ | no auth | 3.2.1 on every change |
@@ -333,6 +335,60 @@ them.
 | **paperless-ngx** | 3.6.2 or later (API version 10). The whole E2E suite runs against 3.6.2 before every release, and against the latest 3.x release weekly. 3.6.1 and older releases are not supported: the server warns about an older release in its log and in `get_instance_overview` |
 | **Clients** | Claude Code and Claude Desktop over stdio, claude.ai custom connectors and other MCP clients over Streamable HTTP |
 | **Runtime** | Python 3.14 or later (`uvx` fetches it for you), or the container image |
+
+## Frequently asked questions
+
+### How do I connect Claude to paperless-ngx?
+
+Create an API token in Paperless ("My Profile"), then add the server to your client with
+`uvx mcp-server-paperless@latest` and the two variables `PAPERLESS_URL` and `PAPERLESS_TOKEN`.
+The [Quick start](#quick-start) has the command for Claude Code and the configuration for Claude
+Desktop, VS Code and Cursor; claude.ai connects over HTTP through your identity provider.
+
+### Which MCP clients does it work with?
+
+Every client that speaks the Model Context Protocol: Claude Code, Claude Desktop, Cursor, VS Code
+and others over stdio, and claude.ai custom connectors and other remote clients over Streamable
+HTTP ([Compatibility](#compatibility)).
+
+### Which paperless-ngx versions are supported?
+
+paperless-ngx 3.6.2 or later, which speaks API version 10. Older releases are not supported; the
+server warns when it meets one.
+
+### Can the assistant delete or change my documents without asking?
+
+No. Everything that deletes, overwrites, publishes or grants access first says what would happen
+and waits for your confirmation, bulk edits show a dry run first, and deleted documents go to the
+Paperless trash ([How it keeps your archive safe](#how-it-keeps-your-archive-safe)).
+
+### Can I give the assistant read access only?
+
+Yes. `PAPERLESS_MCP_READ_ONLY=true` offers only tools that change nothing, and a Paperless API
+token of a user with view rights only limits every call on the Paperless side as well.
+
+### Where do my documents go?
+
+To your Paperless and to your MCP client, and from there to the AI model your client uses. The
+server keeps no copy of your documents on disk and has no telemetry
+([privacy policy](https://github.com/gardenbaum/mcp-server-paperless/blob/main/PRIVACY.md)).
+
+### Does it work with Paperless AI?
+
+Yes. While Paperless AI is enabled, the `ai` toolset, on by default, asks it about your documents
+and fetches its filing suggestions. Without Paperless AI the server works the same, and your
+assistant suggests correspondents, types and tags itself.
+
+### Can I run it in Docker next to Paperless?
+
+Yes. The image `ghcr.io/gardenbaum/mcp-server-paperless` serves MCP over HTTP and does not start
+without authentication ([Run in a container](https://github.com/gardenbaum/mcp-server-paperless/blob/main/docs/container.md)).
+
+### How does it differ from other paperless-ngx MCP servers?
+
+It resolves names instead of ids, asks before anything final, starts with 20 tools and lets you
+switch on more, runs saved views, and is tested against a real Paperless before every release
+([How it compares](#how-it-compares)).
 
 ## Documentation
 
