@@ -1,13 +1,14 @@
 ---
 id: PLMCP-139
 title: Let AI assistants and directories find and cite the project
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-22T21:49:22Z'
-updated_date: '2026-12-22T21:57:00Z'
+updated_date: '2026-12-22T22:01:22Z'
 field_updated_at:
-  content: '2026-12-22T21:57:00.496Z'
+  content: '2026-12-22T22:01:22.805Z'
+  status: '2026-12-22T22:01:22.805Z'
 labels: []
 dependencies: []
 type: docs
@@ -17,6 +18,9 @@ workflow_history:
     status: In Progress
   - at: '2026-12-22T21:57:00Z'
     checked: {ac: [1, 2, 3, 4, 5]}
+  - at: '2026-12-22T22:01:22Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -58,3 +62,9 @@ Deliberate: the comparison row of this server said 91 tools in total, stale sinc
 Not changed: the README's container example still pins image 0.5.1 like docs/container.md; a published tag, deliberate example.
 Outward drafts (owner posts): awesome-mcp-servers PR 20457 comment and updated entry line, Docker MCP Catalog server.yaml, community posts.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The README links its Glama listing with the score badge (asked for by the awesome-mcp-servers list) and has an FAQ with one heading per question, linked from its navigation. llms.txt at the root gives AI assistants the overview and links to every page for users, and is checked like the other pages. The comparison row now states 118 tools in total, guarded by a test, and the demo caption names paperless-ngx 3.6.1. The outward steps (PR comment, Docker MCP Catalog entry, community posts) are drafted for the owner.
+<!-- SECTION:FINAL_SUMMARY:END -->
