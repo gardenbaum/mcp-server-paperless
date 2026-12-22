@@ -358,9 +358,11 @@ server warns when it meets one.
 
 ### Can the assistant delete or change my documents without asking?
 
-No. Everything that deletes, overwrites, publishes or grants access first says what would happen
-and waits for your confirmation, bulk edits show a dry run first, and deleted documents go to the
-Paperless trash ([How it keeps your archive safe](#how-it-keeps-your-archive-safe)).
+It cannot delete, overwrite, publish or grant access without asking: those tools first say what
+would happen and wait for your confirmation, bulk edits show a dry run first, and deleted documents
+go to the Paperless trash ([How it keeps your archive safe](#how-it-keeps-your-archive-safe)).
+Ordinary edits of one document, such as its title, tags, correspondent, dates or custom fields,
+need no confirmation, as in Paperless itself. To rule them out, use read-only mode.
 
 ### Can I give the assistant read access only?
 
