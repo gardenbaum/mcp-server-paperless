@@ -6,3 +6,9 @@
 # Add an ID only for a triaged false positive or a vulnerability that demonstrably does not
 # apply to how mcp-server-paperless uses the package. Put the reason, the advisory link and the date
 # in a comment directly above the ID so the entry can be reviewed and removed later.
+
+# Pillow 13.0.0: ImageMath integer division and modulo can crash on INT32_MIN / -1
+# (https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9),
+# no fixed release yet. The server never uses ImageMath; tests/quality/test_audit_ignore.py
+# fails once it does. Remove when Pillow ships the fix. Triaged 2026-12-22 (PLMCP-140).
+CVE-2026-137940
