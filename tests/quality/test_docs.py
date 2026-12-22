@@ -29,11 +29,21 @@ PRIVACY = ROOT / "PRIVACY.md"
 SECURITY = ROOT / "SECURITY.md"
 ADVISORY = "https://github.com/gardenbaum/mcp-server-paperless/security/advisories/new"
 # The pages written for users; the reading guides for contributors are checked for links too.
-PAGES = (README, PRIVACY, SECURITY, ROOT / "plugin" / "README.md", *sorted(DOCS.glob("*.md")))
+# llms.txt is the same overview for AI assistants and search (PLMCP-139).
+LLMS = ROOT / "llms.txt"
+PAGES = (
+    README,
+    PRIVACY,
+    SECURITY,
+    LLMS,
+    ROOT / "plugin" / "README.md",
+    *sorted(DOCS.glob("*.md")),
+)
 NAMES = [page.relative_to(ROOT).as_posix() for page in PAGES]
 # Every current doc and the Dockerfile; decisions and tasks keep the names of their time.
 NAMED = (
     *sorted(ROOT.glob("*.md")),
+    LLMS,
     ROOT / "plugin" / "README.md",
     *sorted(DOCS.glob("*.md")),
     *sorted((ROOT / "backlog" / "docs").rglob("*.md")),
@@ -391,3 +401,74 @@ def test_the_readme_links_files_by_url_so_they_work_on_the_pypi_page() -> None:
 @pytest.mark.parametrize("page", ["README.md", "docs/configuration.md", "docs/container.md"])
 def test_the_pages_that_name_the_selection_say_how_a_toolset_is_only_read(page: str) -> None:
     assert "`name:read`" in prose(ROOT / page)
+
+
+# The listing of the server on Glama, which glama.json claims for its maintainer (PLMCP-139).
+GLAMA = "https://glama.ai/mcp/servers/gardenbaum/mcp-server-paperless"
+FAQ = "Frequently asked questions"
+# A link of llms.txt: - [name](https://...): notes
+LLMS_ITEM = re.compile(r"- \[[^\]]+\]\(https://[^)\s]+\)(: .+)?$")
+COMPARISON_ROW = re.compile(r"^\| \*\*mcp-server-paperless\*\* \| (\d+) / (\d+) \|", re.MULTILINE)
+
+
+def section(page: Path, heading: str) -> str:
+    """The text of a second-level section of a page, up to the next one."""
+    pattern = rf"^## {re.escape(heading)}\n(.*?)(?=^## |\Z)"
+    found = re.search(pattern, prose(page), re.MULTILINE | re.DOTALL)
+    assert found, f"{page.name} has no section {heading!r}"
+    return found[1]
+
+
+def test_the_readme_links_the_glama_listing_with_its_score_badge() -> None:
+    """The awesome-mcp-servers list takes entries sooner whose README links their listing."""
+    top = prose(README).split("\n## ", 1)[0]
+
+    assert f"[![Glama score]({GLAMA}/badges/score.svg)]({GLAMA})" in top
+
+
+def test_the_comparison_states_the_real_size_of_the_default_profile_and_the_catalogue() -> None:
+    found = COMPARISON_ROW.search(prose(README))
+    default = [tool for tool, toolset in TOOL_TOOLSETS.items() if toolset in DEFAULT_TOOLSETS]
+
+    assert found, "the comparison has no row for this server"
+    assert (int(found[1]), int(found[2])) == (len(default), len(ALL_TOOLS))
+
+
+def test_the_readme_answers_the_questions_users_ask_an_assistant() -> None:
+    """Each question is its own heading, so an answer can be linked and quoted on its own."""
+    questions = [
+        found[1] for found in re.finditer(r"^### (.+)$", section(README, FAQ), re.MULTILINE)
+    ]
+
+    assert len(questions) >= 8
+    assert [question for question in questions if not question.endswith("?")] == []
+    assert any("paperless-ngx" in question for question in questions)
+
+
+def test_the_readme_lists_the_faq_in_its_navigation() -> None:
+    top = prose(README).split("\n## ", 1)[0]
+
+    assert f"[FAQ](#{anchor(FAQ)})" in top
+
+
+def test_llms_txt_follows_the_format_of_llmstxt_org() -> None:
+    """A title, a one-paragraph summary as a quote, then sections of links with notes."""
+    lines = LLMS.read_text(encoding="utf-8").splitlines()
+    sections = [line for line in lines if line.startswith("## ")]
+    items = [line for line in lines if line.startswith("- ")]
+
+    assert lines[0] == "# mcp-server-paperless"
+    assert lines[2].startswith("> ")
+    assert [line for line in lines[1:] if line.startswith("# ")] == []
+    assert sections
+    assert items
+    assert [item for item in items if not LLMS_ITEM.match(item)] == []
+
+
+def test_llms_txt_links_every_page_the_readme_links_for_users() -> None:
+    text = LLMS.read_text(encoding="utf-8")
+    link = rf"\({re.escape(BLOB)}((?:docs/)?[A-Z]*[a-z-]*\.md)\)"
+    pages = {found[1] for found in re.finditer(link, prose(README))}
+
+    assert pages
+    assert [page for page in sorted(pages) if f"({BLOB}{page})" not in text] == []

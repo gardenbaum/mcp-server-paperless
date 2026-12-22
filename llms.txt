@@ -1,0 +1,34 @@
+# mcp-server-paperless
+
+> mcp-server-paperless is a Model Context Protocol (MCP) server for paperless-ngx 3.x, the
+> self-hosted document management system. It lets Claude Code, Claude Desktop, claude.ai, Cursor,
+> VS Code and other MCP clients find, read, file, upload and organise documents by name instead of
+> id, and asks for confirmation before anything that cannot be undone. It offers 118 tools in 15
+> toolsets, 20 tools by default, runs with `uvx mcp-server-paperless@latest` and is MIT-licensed.
+
+Install for Claude Code:
+`claude mcp add paperless --env PAPERLESS_URL=https://paperless.example.org --env PAPERLESS_TOKEN=your-api-token -- uvx mcp-server-paperless@latest`.
+It needs paperless-ngx 3.6.2 or later (API version 10) and a Paperless API token; the server acts
+as the user of that token. Over HTTP (container image `ghcr.io/gardenbaum/mcp-server-paperless`)
+it does not start without bearer tokens or OpenID Connect.
+
+## Docs
+
+- [README](https://github.com/gardenbaum/mcp-server-paperless/blob/main/README.md): what it does, quick start for every client, comparison with other paperless-ngx MCP servers, FAQ
+- [Configuration](https://github.com/gardenbaum/mcp-server-paperless/blob/main/docs/configuration.md): every environment variable, the toolsets, read-only mode, uploads and downloads
+- [Tool reference](https://github.com/gardenbaum/mcp-server-paperless/blob/main/docs/tools.md): every tool and prompt with its toolset and kind
+- [API coverage](https://github.com/gardenbaum/mcp-server-paperless/blob/main/docs/api-coverage.md): every paperless-ngx endpoint, the tool that covers it, and the approved exclusions
+- [Run over HTTP](https://github.com/gardenbaum/mcp-server-paperless/blob/main/docs/http.md): Streamable HTTP, bearer tokens, allowed hosts
+- [Connect claude.ai](https://github.com/gardenbaum/mcp-server-paperless/blob/main/docs/claude-ai-connector.md): a claude.ai custom connector signed in through your OpenID Connect provider
+- [Run in a container](https://github.com/gardenbaum/mcp-server-paperless/blob/main/docs/container.md): the image, compose next to Paperless, reverse proxy
+
+## Policies
+
+- [Privacy policy](https://github.com/gardenbaum/mcp-server-paperless/blob/main/PRIVACY.md): what the server reads, stores and logs, and where data goes
+- [Security policy](https://github.com/gardenbaum/mcp-server-paperless/blob/main/SECURITY.md): how to report a vulnerability privately
+
+## Optional
+
+- [Development](https://github.com/gardenbaum/mcp-server-paperless/blob/main/docs/development.md): architecture, tests, how to contribute
+- [Releases](https://github.com/gardenbaum/mcp-server-paperless/releases): changelog of every version
+- [PyPI package](https://pypi.org/project/mcp-server-paperless/): the published releases
