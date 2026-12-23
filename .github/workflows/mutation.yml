@@ -18,7 +18,8 @@ concurrency:
 jobs:
   mutation:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    # About five hours for the ~43 000 mutants (PLMCP-141); a hosted job may run 360 minutes.
+    timeout-minutes: 345
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
