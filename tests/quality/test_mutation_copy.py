@@ -137,3 +137,21 @@ def test_every_repository_file_a_mutation_run_reads_is_copied() -> None:
     )
 
     assert missing == []
+
+
+def test_a_file_entry_lands_in_a_directory_an_earlier_entry_copied() -> None:
+    # mutmut copies a file entry with shutil.copy2 and creates no parent directory for it.
+    entries = mutmut_config()["also_copy"]
+    homeless = [
+        entry
+        for index, entry in enumerate(entries)
+        if (ROOT / entry).is_file()
+        and len(PurePosixPath(entry).parents) > 1
+        and not any(
+            PurePosixPath(entry).is_relative_to(PurePosixPath(earlier.rstrip("/")))
+            or PurePosixPath(earlier.rstrip("/")).is_relative_to(PurePosixPath(entry).parent)
+            for earlier in entries[:index]
+        )
+    ]
+
+    assert homeless == []

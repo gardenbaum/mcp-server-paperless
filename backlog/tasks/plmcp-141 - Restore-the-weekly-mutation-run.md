@@ -5,10 +5,10 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T09:01:55Z'
-updated_date: '2026-12-23T09:03:13Z'
+updated_date: '2026-12-23T09:11:30Z'
 field_updated_at:
   status: '2026-12-23T09:03:13.390Z'
-  content: '2026-12-23T09:03:13.390Z'
+  content: '2026-12-23T09:11:30.080Z'
 labels: []
 dependencies: []
 decisions:
@@ -58,4 +58,6 @@ The scheduled Mutation testing workflow has failed every week since late Novembe
 
 <!-- SECTION:NOTES:BEGIN -->
 Red first: tests/quality/test_mutation_copy.py reported tests/test_start.py and tests/test_stdin.py reading .github/workflows/ci.yml; green after adding it to also_copy. No gate or threshold changed.
+
+First dispatched run (on 79a9e8a) failed in mutmut copy_also_copy_files: a file entry is copied with shutil.copy2 into a directory that must already exist, and mutants/.github/workflows/ did not. The entry is now the directory .github/workflows/, and a second quality test fails when a file entry has no directory copied before it (red with the file entry, green with the directory).
 <!-- SECTION:NOTES:END -->
