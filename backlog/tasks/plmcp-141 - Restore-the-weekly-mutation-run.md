@@ -5,10 +5,10 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T09:01:55Z'
-updated_date: '2026-12-23T10:06:51Z'
+updated_date: '2026-12-23T11:28:10Z'
 field_updated_at:
   status: '2026-12-23T09:03:13.390Z'
-  content: '2026-12-23T10:06:51.369Z'
+  content: '2026-12-23T11:28:10.234Z'
 labels: []
 dependencies: []
 decisions:
@@ -62,4 +62,6 @@ Red first: tests/quality/test_mutation_copy.py reported tests/test_start.py and 
 First dispatched run (on 79a9e8a) failed in mutmut copy_also_copy_files: a file entry is copied with shutil.copy2 into a directory that must already exist, and mutants/.github/workflows/ did not. The entry is now the directory .github/workflows/, and a second quality test fails when a file entry has no directory copied before it (red with the file entry, green with the directory).
 
 Second dispatched run (f9c26bb) got past the copy and failed the baseline in tests/tools/test_require_dialog.py: its source scan read the mutated copy in mutants/src, where mutants turn confirm=False into True. The scan now drops the function copies mutmut names *__mutmut_N (the original stays as *__mutmut_orig and is still checked); self-tests red first, then green. A local mutmut baseline (13533 passed in mutants/) confirms nothing else stops it.
+
+Third dispatched run (14e85f2) passed the copy and the confirm scan, then stopped in tests/services/test_bulk_selection.py::test_after_a_lost_answer_the_documents_are_read_again: mutmut runs the suite more than once in one process, and the parametrized error instances were shared, so the message the service appends to the raised error appeared twice. Red: running the module twice with pytest.main in one process failed 3 tests; green after making the parameters factories. The same twice-in-one-process run over the whole mutation test set is the check for others.
 <!-- SECTION:NOTES:END -->

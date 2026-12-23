@@ -706,17 +706,21 @@ async def test_a_task_that_failed_half_way_names_what_was_and_was_not_changed() 
     assert error.hint == "Read again."
 
 
+# Factories, not instances: the service adds what it saw to the error it raises, and mutmut runs
+# the tests more than once in one process (PLMCP-141).
 @pytest.mark.parametrize(
     "error",
     [
-        UpstreamTimeout("Lost."),
-        UpstreamUnavailable("Lost.", status=502),
-        PaperlessMcpError("Lost."),
+        pytest.param(lambda: UpstreamTimeout("Lost."), id="timeout"),
+        pytest.param(lambda: UpstreamUnavailable("Lost.", status=502), id="502"),
+        pytest.param(lambda: PaperlessMcpError("Lost."), id="other"),
     ],
 )
-async def test_after_a_lost_answer_the_documents_are_read_again(error: PaperlessMcpError) -> None:
+async def test_after_a_lost_answer_the_documents_are_read_again(
+    error: Callable[[], PaperlessMcpError],
+) -> None:
     setup = Setup()
-    setup.fake.ends = error
+    setup.fake.ends = error()
 
     raised = await seen(setup)
 
