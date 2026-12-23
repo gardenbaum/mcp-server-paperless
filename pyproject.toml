@@ -200,7 +200,15 @@ source_paths = ["src/mcp_server_paperless/services", "src/mcp_server_paperless/p
 # deselected through addopts (`-m "not e2e"`), so no Paperless stack is needed. Coverage adds
 # nothing to a mutation run.
 # The rest of the package (domain/, settings, ...) is imported by the code under mutation.
-also_copy = ["src/", "scripts/", "docs/vendor/paperless/", "docs/tools.md", "backlog/decisions/"]
+also_copy = [
+    "src/",
+    "scripts/",
+    "docs/vendor/paperless/",
+    "docs/tools.md",
+    "backlog/decisions/",
+    # tests/test_start.py and tests/test_stdin.py check the Windows job (PLMCP-141).
+    ".github/workflows/ci.yml",
+]
 # tests/quality tests the job scripts and tests/rendering the renderer (minutes of large images).
 # Of the code under mutation the renderer uses only page_ranges, which has its own tests.
 pytest_add_cli_args = ["--no-cov", "--ignore=tests/quality", "--ignore=tests/rendering"]

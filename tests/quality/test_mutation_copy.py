@@ -1,0 +1,139 @@
+"""Every repository file a mutation run's tests read is copied into mutants/ (PLMCP-141).
+
+mutmut copies the source paths, tests/, pyproject.toml, the lock file and `also_copy` into
+mutants/ and runs pytest there. A test that reads any other repository file stops the baseline
+run with FileNotFoundError, so the weekly job fails before it scores a single mutant.
+
+The check finds the paths tests build from `Path(__file__).parents[k]` (directly or through a
+module-level name bound to it) followed by string literals joined with `/`.
+"""
+
+import ast
+import tomllib
+from pathlib import Path, PurePosixPath
+from typing import cast
+
+ROOT = Path(__file__).resolve().parents[2]
+TESTS = ROOT / "tests"
+# Copied by mutmut whatever the configuration says (mutmut/configuration.py).
+MUTMUT_DEFAULTS = ("tests/", "pyproject.toml", "uv.lock", "setup.cfg")
+
+
+def mutmut_config() -> dict[str, list[str]]:
+    with (ROOT / "pyproject.toml").open("rb") as handle:
+        return cast("dict[str, list[str]]", tomllib.load(handle)["tool"]["mutmut"])
+
+
+def copied() -> list[PurePosixPath]:
+    config = mutmut_config()
+    entries = [*config["source_paths"], *config["also_copy"], *MUTMUT_DEFAULTS]
+    return [PurePosixPath(entry.rstrip("/")) for entry in entries]
+
+
+def mutation_tests() -> list[Path]:
+    """The test modules a mutation run imports: tests/ minus the --ignore'd directories."""
+    ignored = [
+        TESTS.parent / argument.removeprefix("--ignore=")
+        for argument in mutmut_config()["pytest_add_cli_args"]
+        if argument.startswith("--ignore=")
+    ]
+    return [
+        path
+        for path in sorted(TESTS.rglob("*.py"))
+        if not any(path.is_relative_to(directory) for directory in ignored)
+    ]
+
+
+def parents_level(node: ast.expr) -> int | None:
+    """The level k of `Path(__file__)[.resolve()].parents[k]`, else None."""
+    match node:
+        case ast.Subscript(
+            value=ast.Attribute(value=base, attr="parents"), slice=ast.Constant(value=int(level))
+        ):
+            pass
+        case _:
+            return None
+    match base:
+        case ast.Call(func=ast.Attribute(value=inner, attr="resolve"), args=[]):
+            base = inner
+        case _:
+            pass
+    match base:
+        case ast.Call(func=ast.Name(id="Path"), args=[ast.Name(id="__file__")]):
+            return level
+        case _:
+            return None
+
+
+def literal_chain(node: ast.expr) -> tuple[ast.expr, list[str]]:
+    """Split `base / "a" / "b"` into its base and ["a", "b"]."""
+    parts: list[str] = []
+    while (
+        isinstance(node, ast.BinOp)
+        and isinstance(node.op, ast.Div)
+        and isinstance(node.right, ast.Constant)
+        and isinstance(node.right.value, str)
+    ):
+        parts.insert(0, node.right.value)
+        node = node.left
+    return node, parts
+
+
+def repository_paths(module: Path) -> list[PurePosixPath]:
+    tree = ast.parse(module.read_text(encoding="utf-8"))
+    root_level = len(module.relative_to(ROOT).parents) - 1
+    # Module-level names bound to a repository directory, e.g. ROOT = Path(__file__).parents[1].
+    roots: dict[str, PurePosixPath] = {}
+    for statement in tree.body:
+        if isinstance(statement, ast.Assign) and len(statement.targets) == 1:
+            target = statement.targets[0]
+            base, parts = literal_chain(statement.value)
+            level = parents_level(base)
+            if isinstance(target, ast.Name) and level is not None and level == root_level:
+                roots[target.id] = PurePosixPath(*parts) if parts else PurePosixPath()
+    # Only whole chains: `ROOT / "docs" / "tools.md"` and not its inner `ROOT / "docs"`.
+    inner = {
+        id(node.left)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div)
+    }
+    found: list[PurePosixPath] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.expr) or id(node) in inner:
+            continue
+        base, parts = literal_chain(node)
+        if not parts:
+            continue
+        if isinstance(base, ast.Name) and base.id in roots:
+            found.append(roots[base.id].joinpath(*parts))
+        elif parents_level(base) == root_level:
+            found.append(PurePosixPath(*parts))
+    return found
+
+
+def is_copied(path: PurePosixPath, copies: list[PurePosixPath]) -> bool:
+    return any(path == copy or path.is_relative_to(copy) for copy in copies)
+
+
+def test_the_check_sees_the_repository_paths_tests_build() -> None:
+    paths = {path for module in mutation_tests() for path in repository_paths(module)}
+
+    assert PurePosixPath("docs/vendor/paperless/openapi.json") in paths
+    assert PurePosixPath(".github/workflows/ci.yml") in paths
+
+
+def test_a_file_outside_the_copy_set_is_reported() -> None:
+    assert not is_copied(PurePosixPath(".github/workflows/ci.yml"), [PurePosixPath("src")])
+    assert is_copied(PurePosixPath("src/a.py"), [PurePosixPath("src")])
+
+
+def test_every_repository_file_a_mutation_run_reads_is_copied() -> None:
+    copies = copied()
+    missing = sorted(
+        f"{module.relative_to(ROOT)}: {path}"
+        for module in mutation_tests()
+        for path in repository_paths(module)
+        if not is_copied(path, copies) and (ROOT / path).exists()
+    )
+
+    assert missing == []

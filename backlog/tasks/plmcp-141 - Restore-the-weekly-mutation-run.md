@@ -1,0 +1,61 @@
+---
+id: PLMCP-141
+title: Restore the weekly mutation run
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-23T09:01:55Z'
+updated_date: '2026-12-23T09:03:13Z'
+field_updated_at:
+  status: '2026-12-23T09:03:13.390Z'
+  content: '2026-12-23T09:03:13.390Z'
+labels: []
+dependencies: []
+decisions:
+  - decision-13
+priority: high
+type: bug
+ordinal: 129000
+workflow_history:
+  - at: '2026-12-23T09:01:56Z'
+    status: To Do
+  - at: '2026-12-23T09:03:13Z'
+    from: To Do
+    status: In Progress
+    checked: {ac: [1, 2]}
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+The scheduled Mutation testing workflow has failed every week since late November before scoring a single mutant: mutmut copies only src/, tests/, pyproject.toml and the also_copy entries into mutants/, and tests/test_start.py and tests/test_stdin.py read .github/workflows/ci.yml, which is not copied, so the baseline test run stops with FileNotFoundError. The 80 % mutation gate (decision-13) has therefore not been checked for weeks.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [x] #1 A quality test fails when a test that mutmut runs reads a repository file outside the files mutmut copies
+- [x] #2 The mutmut copy set includes every file those tests read, so the baseline run in mutants/ passes
+- [ ] #3 A dispatched Mutation testing run on the branch gets past the baseline and reports a score
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 Tests written first (red, then green) at every test level the change touches
+- [ ] #2 just check passes locally and all required CI checks are green on the PR
+- [ ] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
+- [ ] #4 Merged to main through the task's own pull request
+<!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Quality test: find repository paths that mutation-run tests build from Path(__file__).parents[k] and fail when mutmut does not copy them (red: ci.yml from test_start/test_stdin).
+2. Add .github/workflows/ci.yml to [tool.mutmut] also_copy.
+3. Dispatch mutation.yml on the branch and check that it scores.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Red first: tests/quality/test_mutation_copy.py reported tests/test_start.py and tests/test_stdin.py reading .github/workflows/ci.yml; green after adding it to also_copy. No gate or threshold changed.
+<!-- SECTION:NOTES:END -->
