@@ -7,6 +7,7 @@ writes, so a write fails the test.
 import ast
 import copy
 import logging
+import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, cast
 
@@ -137,6 +138,29 @@ def test_self_test_a_confirmation_elsewhere_in_a_schema_is_found() -> None:
     assert confirmations(nested) == {("edit", "anyOf", "Confirmed"), ("$defs", "X", "confirm")}
 
 
+# What mutmut calls a changed copy of a function, e.g. `xǁEditǁrun__mutmut_7` (observation.py).
+MUTANT = re.compile(r"__mutmut_\d+$")
+
+
+def without_mutants(tree: ast.Module) -> ast.Module:
+    """The tree without the mutated function copies mutmut writes into mutants/.
+
+    The weekly mutation run scans that copy, where a mutant may turn `confirm=False` into True;
+    the original stays as `..._mutmut_orig` and is still checked.
+    """
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Module | ast.ClassDef):
+            node.body = [
+                child
+                for child in node.body
+                if not (
+                    isinstance(child, ast.FunctionDef | ast.AsyncFunctionDef)
+                    and MUTANT.search(child.name)
+                )
+            ]
+    return tree
+
+
 def own_consents(source: str) -> list[int]:
     """The lines where code does anything with a `confirm` but pass the caller's on.
 
@@ -145,7 +169,7 @@ def own_consents(source: str) -> list[int]:
     """
     found: set[int] = set()
     declared: set[ast.expr] = set()
-    for node in ast.walk(ast.parse(source)):
+    for node in ast.walk(without_mutants(ast.parse(source))):
         if isinstance(node, ast.AnnAssign) and not no_default(node.value):
             declared.add(node.target)
         if isinstance(node, ast.arguments):
@@ -224,6 +248,9 @@ def test_self_test_code_that_confirms_for_the_caller_is_found(line: str) -> None
         "def run(*, confirm): ...",
         "confirm: bool = False",
         "if not edit.confirm: pass",
+        # A mutant mutmut wrote into mutants/: the weekly run scans the mutated copy (PLMCP-141).
+        "def x_run__mutmut_3(*, confirm=True): ...",
+        "def xǁEditǁrun__mutmut_7(self, edit):  return go(confirm=True)",
     ],
 )
 def test_self_test_code_that_passes_the_callers_confirm_on_is_not(line: str) -> None:
