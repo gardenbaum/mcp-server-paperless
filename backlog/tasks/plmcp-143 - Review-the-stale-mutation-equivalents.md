@@ -1,15 +1,15 @@
 ---
 id: PLMCP-143
 title: Review the stale mutation equivalents
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-24T16:19:54Z'
-updated_date: '2026-12-24T16:41:18Z'
+updated_date: '2026-12-24T19:30:21Z'
 field_updated_at:
-  status: '2026-12-24T16:41:17.426Z'
+  status: '2026-12-24T19:30:21.677Z'
   assignee: '2026-12-24T16:41:17.426Z'
-  content: '2026-12-24T16:41:18.363Z'
+  content: '2026-12-24T19:30:21.677Z'
 labels: []
 dependencies:
   - PLMCP-142
@@ -24,6 +24,10 @@ workflow_history:
     status: In Progress
   - at: '2026-12-24T16:41:18Z'
     checked: {ac: [1], dod: [1, 3]}
+  - at: '2026-12-24T19:30:21Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [2], dod: [2, 4]}
 ---
 
 ## Description
@@ -35,15 +39,15 @@ The first full mutation run since late November (PLMCP-142, run 51595398102) sco
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Every entry of mutation-equivalents.toml names a mutant that survives with the function hash it was reviewed with
-- [ ] #2 A dispatched Mutation testing run ends green
+- [x] #2 A dispatched Mutation testing run ends green
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
 - [x] #1 Tests written first (red, then green) at every test level the change touches
-- [ ] #2 just check passes locally and all required CI checks are green on the PR
+- [x] #2 just check passes locally and all required CI checks are green on the PR
 - [x] #3 Snapshot, gate or decision changes are deliberate and explained in the PR description
-- [ ] #4 Merged to main through the task's own pull request
+- [x] #4 Merged to main through the task's own pull request
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -59,4 +63,12 @@ The first full mutation run since late November (PLMCP-142, run 51595398102) sco
 
 <!-- SECTION:NOTES:BEGIN -->
 Run 51595398102 left 124 of 237 entries stale. 47 name a mutant that is now killed and 18 a function that no longer exists: dropped. 59 still survive in a changed function: mutmut show on a freshly generated mutants/ (main 640207b) shows the mutation the reason describes for 56 of them (cast() type arguments, HTTP method and header case in httpx2, defaults of lookups that always hold the key, ...): kept with the new function hash. 3 were renumbered onto a different mutation and are dropped: WorkflowService._setting__mutmut_12 (hint text case), _action_setting__mutmut_12 (`(spec.email) or True`) and _show__mutmut_18 (`isinstance(s, int) or True`); they now count as survivors. Re-scoring the run's results with the file: 94.7 % (169 equivalents, 2 294 survivors), exit 0, no stale entries. Mutants of the same kinds under new ids were not added: they count against the score, which stays well above the gate. Removing an entry never raises the score; no gate, threshold or decision changes.
+
+Run 51627054724 on 9a449f5 ended green: 94.7 % (gate 80 %: passed), 169 equivalents, no stale entries. Full just check ran as the required CI checks (green).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+mutation-equivalents.toml reviewed after a month without a mutation run: 68 stale entries dropped (killed, gone or renumbered), 56 re-confirmed with their new function hash. The weekly run ends green again at 94.7 %.
+<!-- SECTION:FINAL_SUMMARY:END -->
