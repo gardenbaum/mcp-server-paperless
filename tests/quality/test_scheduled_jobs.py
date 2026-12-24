@@ -783,3 +783,63 @@ def test_main_open_issue_labels_a_new_label_with_the_given_description(tmp_path:
     assert code == 0
     label = ("gh", "label", "create", "backlog-drift", "--force", "--description")
     assert gh.calls[1] == (*label, "Backlog.md instructions behind the release")
+
+
+# --- mutation shards (PLMCP-142) ---------------------------------------------------------------
+
+
+def test_mutation_shards_put_every_module_in_exactly_one_shard_balanced_by_size() -> None:
+    sizes = {"a.py": 90, "b.py": 60, "c.py": 50, "d.py": 40, "e.py": 10}
+
+    shards = scheduled_jobs.mutation_shards(sizes, total=2)
+
+    assert sorted(path for shard in shards for path in shard) == sorted(sizes)
+    assert shards == [["a.py", "d.py"], ["b.py", "c.py", "e.py"]]
+
+
+def test_mutation_shards_leave_no_shard_empty_when_there_are_fewer_modules() -> None:
+    with pytest.raises(scheduled_jobs.JobError, match="more shards than modules"):
+        _ = scheduled_jobs.mutation_shards({"a.py": 1}, total=2)
+
+
+def test_mutant_glob_names_the_mutants_of_one_module() -> None:
+    glob = scheduled_jobs.mutant_glob("src/mcp_server_paperless/services/bulk_updates.py")
+
+    assert glob == "mcp_server_paperless.services.bulk_updates.*"
+
+
+def test_main_mutation_shard_prints_the_globs_or_the_files_of_one_shard(tmp_path: Path) -> None:
+    source = tmp_path / "src" / "pkg" / "services"
+    source.mkdir(parents=True)
+    _ = (source / "__init__.py").write_text("", encoding="utf-8")
+    _ = (source / "big.py").write_text("x = 1\n" * 50, encoding="utf-8")
+    _ = (source / "small.py").write_text("x = 1\n", encoding="utf-8")
+    root = ["--root", str(tmp_path), "--source", "src/pkg/services"]
+
+    first = run_main(["mutation-shard", "--index", "1", "--total", "2", *root])
+    second = run_main(["mutation-shard", "--index", "2", "--total", "2", "--files", *root])
+
+    assert first[:2] == (0, "pkg.services.big.*\n")
+    assert second[:2] == (0, "src/pkg/services/small.py\n")
+
+
+def test_main_mutation_shard_refuses_an_index_outside_the_shards(tmp_path: Path) -> None:
+    code, _, err, _ = run_main_err(
+        ["mutation-shard", "--index", "3", "--total", "2", "--root", str(tmp_path)]
+    )
+
+    assert code == 1
+    assert "shard 3 of 2" in err
+
+
+def test_the_weekly_mutation_run_shards_every_mutated_module() -> None:
+    root = Path(__file__).resolve().parents[2]
+    sizes = scheduled_jobs.mutated_modules(root, scheduled_jobs.mutation_sources(root))
+    total = scheduled_jobs.MUTATION_SHARDS
+
+    shards = scheduled_jobs.mutation_shards(sizes, total=total)
+    workflow = (root / ".github" / "workflows" / "mutation.yml").read_text(encoding="utf-8")
+
+    assert len(shards) == total
+    assert sorted(path for shard in shards for path in shard) == sorted(sizes)
+    assert f"shard: [{', '.join(str(k) for k in range(1, total + 1))}]" in workflow

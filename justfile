@@ -463,10 +463,29 @@ mutation *selection:
         echo "note: with a selection the score aggregates earlier results of mutants/ (delete it for a clean score)" >&2
     fi
     uv run mutmut run "$@"
+    just mutation-score
+
+# Score the results in mutants/ against the gate (see `mutation`): writes mutants/summary.md and
+# mutants/survivors.txt. The weekly job runs it on the merged results of its shards.
+mutation-score:
+    #!/usr/bin/env bash
+    set -euo pipefail
     uv run mutmut export-cicd-stats
     uv run mutmut results > mutants/survivors.txt
     # pipefail makes the recipe fail with the script's exit code, after tee wrote the summary.
     uv run python scripts/scheduled_jobs.py mutation-score mutants/mutmut-cicd-stats.json --results mutants/survivors.txt --equivalents mutation-equivalents.toml --hashes mutants/mutmut-stats.json | tee mutants/summary.md
+
+# One shard of the weekly mutation run (mutation.yml, PLMCP-142): mutmut on the modules of shard
+# `index` of MUTATION_SHARDS (scripts/scheduled_jobs.py), then only their results stay in
+# mutants/, so the shards' results merge without overlap. Scores nothing itself.
+mutation-shard index:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mapfile -t globs < <(uv run python scripts/scheduled_jobs.py mutation-shard --index {{ index }})
+    mapfile -t mine < <(uv run python scripts/scheduled_jobs.py mutation-shard --index {{ index }} --files)
+    uv run mutmut run "${globs[@]}"
+    printf 'mutants/%s.meta\n' "${mine[@]}" > mutants/shard-files.txt
+    find mutants/src -name '*.meta' | grep -vxFf mutants/shard-files.txt | xargs -r rm --
 
 # Compare the vendored Paperless schema and docs with the latest stable 3.x release (weekly job;
 # design 9.5). Needs docker and the network; changes nothing in the repository. DRIFT_REPORT=path
