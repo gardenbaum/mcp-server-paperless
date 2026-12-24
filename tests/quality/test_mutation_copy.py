@@ -9,6 +9,8 @@ module-level name bound to it) followed by string literals joined with `/`.
 """
 
 import ast
+import subprocess
+import sys
 import tomllib
 from pathlib import Path, PurePosixPath
 from typing import cast
@@ -173,3 +175,34 @@ def test_a_mutant_cannot_take_the_runner_down_with_it() -> None:
     workflow = (ROOT / ".github" / "workflows" / "mutation.yml").read_text(encoding="utf-8")
 
     assert "ulimit -v " in workflow.split("just mutation")[0].rsplit("- name:", 1)[1]
+
+
+TWICE = """
+import sys, pytest
+class Ids:
+    def __init__(self): self.ids = []
+    def pytest_collection_finish(self, session): self.ids = [i.nodeid for i in session.items]
+args = ["--collect-only", "-q", "--no-cov", "-n", "0", "-p", "no:cacheprovider", *sys.argv[1:]]
+first, second = Ids(), Ids()
+pytest.main(args, plugins=[first])
+pytest.main(args, plugins=[second])
+for nodeid in sorted(set(first.ids) ^ set(second.ids)):
+    print("CHANGED", nodeid)
+"""
+
+
+def test_every_test_of_a_mutation_run_keeps_its_id_in_a_second_session() -> None:
+    # mutmut records the tests of each function in one pytest session and selects them by id in
+    # the next sessions of the same process; an id that changes there is "not found" (exit 4) and
+    # stops a shard of the weekly run (PLMCP-142).
+    ignored = [a for a in mutmut_config()["pytest_add_cli_args"] if a.startswith("--ignore=")]
+    result = subprocess.run(  # noqa: S603 -- this interpreter and a script of this file
+        [sys.executable, "-c", TWICE, *ignored, "-m", "not e2e", "tests"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    changed = [line for line in result.stdout.splitlines() if line.startswith("CHANGED ")]
+    assert changed == []

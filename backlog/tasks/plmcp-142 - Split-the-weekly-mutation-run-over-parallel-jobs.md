@@ -5,10 +5,10 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-24T01:10:37Z'
-updated_date: '2026-12-24T01:30:55Z'
+updated_date: '2026-12-24T02:38:30Z'
 field_updated_at:
   status: '2026-12-24T01:10:41.392Z'
-  content: '2026-12-24T01:30:55.370Z'
+  content: '2026-12-24T02:38:30.168Z'
 labels: []
 dependencies:
   - PLMCP-141
@@ -61,4 +61,6 @@ With PLMCP-141 the weekly mutation run gets past its baseline and no longer kill
 
 <!-- SECTION:NOTES:BEGIN -->
 mutation-shard in scripts/scheduled_jobs.py (greedy by bytes, 6 shards of about 242 kB each), just mutation-shard / mutation-score, mutation.yml with a shard matrix and a scoring job that merges the shards metas. Tests first: 6 new tests red, then green.
+
+First sharded run (e066634): shards 1, 3 and 4 stopped in mutmut "Running clean tests" with pytest exit 4 (usage error): with a selection mutmut runs the recorded tests by node id in a further pytest session of the same process. Collecting twice in one process showed 8 ids that change: test_a_blank_text_is_no_filter used ids=ascii, whose backslash pytest escapes again in each session. Plain ids now; a quality test collects the mutation test set twice in one process and fails on any changed id (red with the old ids).
 <!-- SECTION:NOTES:END -->
