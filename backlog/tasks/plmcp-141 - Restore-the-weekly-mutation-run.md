@@ -5,10 +5,10 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T09:01:55Z'
-updated_date: '2026-12-23T11:28:10Z'
+updated_date: '2026-12-23T19:23:18Z'
 field_updated_at:
   status: '2026-12-23T09:03:13.390Z'
-  content: '2026-12-23T11:28:10.234Z'
+  content: '2026-12-23T19:23:18.926Z'
 labels: []
 dependencies: []
 decisions:
@@ -64,4 +64,8 @@ First dispatched run (on 79a9e8a) failed in mutmut copy_also_copy_files: a file 
 Second dispatched run (f9c26bb) got past the copy and failed the baseline in tests/tools/test_require_dialog.py: its source scan read the mutated copy in mutants/src, where mutants turn confirm=False into True. The scan now drops the function copies mutmut names *__mutmut_N (the original stays as *__mutmut_orig and is still checked); self-tests red first, then green. A local mutmut baseline (13533 passed in mutants/) confirms nothing else stops it.
 
 Third dispatched run (14e85f2) passed the copy and the confirm scan, then stopped in tests/services/test_bulk_selection.py::test_after_a_lost_answer_the_documents_are_read_again: mutmut runs the suite more than once in one process, and the parametrized error instances were shared, so the message the service appends to the raised error appeared twice. Red: running the module twice with pytest.main in one process failed 3 tests; green after making the parameters factories. The same twice-in-one-process run over the whole mutation test set is the check for others.
+
+Fourth dispatched run (99f7e44) passed the baseline and scored mutants, then hit timeout-minutes 150 at 22 472 of 43 125 mutants (21 068 killed, 1 261 survived, 27 timeouts, 116 suspicious). The job timeout goes to 345 minutes (hosted jobs end at 360); a quality test pins it between 330 and 360, red at 150. No gate or threshold changes.
+
+Fifth run (2dbbe99, 345-minute timeout) stopped printing at 22 616 of 43 125 mutants and ended with "The hosted runner lost communication with the server" (the 150-minute run ended at about the same count). Mutants run fastest first, so a mutant around there allocates without end and starves the runner. The mutation step now runs under ulimit -v 4194304 (4 GiB per process); the mutation test set passes under that limit locally (13533 passed, -n 3). A quality test pins the limit (red before).
 <!-- SECTION:NOTES:END -->

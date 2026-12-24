@@ -18,7 +18,8 @@ concurrency:
 jobs:
   mutation:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    # About five hours for the ~43 000 mutants (PLMCP-141); a hosted job may run 360 minutes.
+    timeout-minutes: 345
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,8 +35,13 @@ jobs:
       - name: Sync dependencies
         run: uv sync --locked
 
+      # 4 GiB of address space for each process of the run (mutmut, its workers, the tests): a
+      # mutant that allocates without end fails with MemoryError instead of starving the runner,
+      # which twice lost communication at about 22 600 mutants (PLMCP-141).
       - name: Run mutmut on services/ and paperless/ (fails below the gate)
-        run: just mutation
+        run: |
+          ulimit -v 4194304
+          just mutation
 
       # Runs when the gate failed, too: that is when the numbers matter most.
       - name: Publish the mutation score

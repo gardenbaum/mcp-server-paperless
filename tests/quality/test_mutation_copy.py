@@ -155,3 +155,21 @@ def test_a_file_entry_lands_in_a_directory_an_earlier_entry_copied() -> None:
     ]
 
     assert homeless == []
+
+
+def test_the_weekly_job_has_time_for_every_mutant() -> None:
+    # Measured on ubuntu-latest (2026-12-23): 22 472 of 43 125 mutants in the first 150 minutes,
+    # so the whole run takes about five hours. GitHub ends a hosted job after 360 minutes.
+    workflow = (ROOT / ".github" / "workflows" / "mutation.yml").read_text(encoding="utf-8")
+    minutes = int(workflow.split("timeout-minutes: ")[1].split()[0])
+
+    assert 330 <= minutes <= 360
+
+
+def test_a_mutant_cannot_take_the_runner_down_with_it() -> None:
+    # Twice the run stopped at about 22 600 mutants when the hosted runner "lost communication":
+    # a mutant that allocates without end starves it of memory. Each process of the run gets a
+    # bounded address space, so such a mutant fails with MemoryError and counts as killed.
+    workflow = (ROOT / ".github" / "workflows" / "mutation.yml").read_text(encoding="utf-8")
+
+    assert "ulimit -v " in workflow.split("just mutation")[0].rsplit("- name:", 1)[1]
