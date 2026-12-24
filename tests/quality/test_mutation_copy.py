@@ -177,6 +177,22 @@ def test_a_mutant_cannot_take_the_runner_down_with_it() -> None:
     assert "ulimit -v " in workflow.split("just mutation")[0].rsplit("- name:", 1)[1]
 
 
+def test_a_hanging_mutant_gives_up_its_worker_within_75_minutes() -> None:
+    # mutmut stops a mutant after (estimated test time + timeout_constant) * timeout_multiplier
+    # seconds of wall time. The __init__ mutants of the client and upload services run about
+    # 1 400 s of tests; with mutmut's default multiplier of 15 a hanging one held its worker for
+    # over five hours, and six of ten shards ran out of time (PLMCP-142). A surviving mutant took
+    # up to 1.7 times its estimate on a loaded runner, so the multiplier keeps a margin above that.
+    with (ROOT / "pyproject.toml").open("rb") as handle:
+        mutmut = cast("dict[str, float]", tomllib.load(handle)["tool"]["mutmut"])
+    multiplier = mutmut.get("timeout_multiplier", 15.0)
+    constant = mutmut.get("timeout_constant", 1.0)
+
+    assert (1400 + constant) * multiplier <= 75 * 60
+    # Yet a mutant of a test set measured at one second still gets half a minute.
+    assert (1 + constant) * multiplier >= 30
+
+
 TWICE = """
 import sys, pytest
 class Ids:

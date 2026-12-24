@@ -5,10 +5,10 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-24T01:10:37Z'
-updated_date: '2026-12-24T08:30:43Z'
+updated_date: '2026-12-24T13:31:33Z'
 field_updated_at:
   status: '2026-12-24T01:10:41.392Z'
-  content: '2026-12-24T08:30:43.632Z'
+  content: '2026-12-24T13:31:33.989Z'
 labels: []
 dependencies:
   - PLMCP-141
@@ -67,4 +67,6 @@ mutation-shard in scripts/scheduled_jobs.py (greedy by bytes, 6 shards of about 
 First sharded run (e066634): shards 1, 3 and 4 stopped in mutmut "Running clean tests" with pytest exit 4 (usage error): with a selection mutmut runs the recorded tests by node id in a further pytest session of the same process. Collecting twice in one process showed 8 ids that change: test_a_blank_text_is_no_filter used ids=ascii, whose backslash pytest escapes again in each session. Plain ids now; a quality test collects the mutation test set twice in one process and fails on any changed id (red with the old ids).
 
 Second sharded run (9532fe1, run 51493278720): shards 2, 6 and 1 finished in 2 h 18 min, 3 h 01 min and 3 h 48 min; shards 3, 4 and 5 hit the 345-minute limit. Their meta files show why: the cost is in a few functions whose mutants run most of the suite (the __init__ of PaperlessClient, UploadService, VersionUploadService, FileSink: about 1 350 s of tests each, a surviving or timed-out mutant 30 to 70 min), and the split by module put the modules every test calls (errors, auth, instance, paperless/documents, ...) together. The acceptance criteria changed accordingly: shards now take the mutants by the last digit of their number, so every function's mutants spread over all 10 shards; each shard keeps every module's meta file with results only for its own mutants, and mutation-merge joins them (refusing a mutant two shards ran). The workflow test failed first (6 shards), then passed with 10; the glob and merge tests check the partition and the merge against shard metas. Gate, threshold and equivalents are unchanged.
+
+Third run (6ecda2c, run 51546185784): shards 1, 4, 5 and 8 finished in 1 h 10 min to 2 h 40 min; the other six were still running after 5 h. The cause is mutmut's wall-time limit, (estimated test time + timeout_constant) * timeout_multiplier with the default multiplier 15: the FileSink __init__ mutant 4 (estimate 258 s) timed out after 3 896 s, and a hanging mutant of a 1 400-second test set holds its worker for 5.9 h. pyproject now sets timeout_multiplier 3 and timeout_constant 10 (a hanging mutant of the largest test sets gives up after about 70 min). This is a timeout setting that affects the score: a slow survivor can now count as a timeout, which mutmut scores as killed. Measured survivors took at most 1.7 times their estimate on a loaded runner, so the 3x limit keeps a margin; the gate itself (80 %) and the equivalents are unchanged. Quality test test_a_hanging_mutant_gives_up_its_worker_within_75_minutes failed first with the default, then passed.
 <!-- SECTION:NOTES:END -->
