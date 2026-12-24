@@ -475,17 +475,14 @@ mutation-score:
     # pipefail makes the recipe fail with the script's exit code, after tee wrote the summary.
     uv run python scripts/scheduled_jobs.py mutation-score mutants/mutmut-cicd-stats.json --results mutants/survivors.txt --equivalents mutation-equivalents.toml --hashes mutants/mutmut-stats.json | tee mutants/summary.md
 
-# One shard of the weekly mutation run (mutation.yml, PLMCP-142): mutmut on the modules of shard
-# `index` of MUTATION_SHARDS (scripts/scheduled_jobs.py), then only their results stay in
-# mutants/, so the shards' results merge without overlap. Scores nothing itself.
+# One shard of the weekly mutation run (mutation.yml, PLMCP-142): mutmut on the mutants whose
+# number ends in the digits of shard `index` of MUTATION_SHARDS (scripts/scheduled_jobs.py). Scores
+# nothing itself; the workflow merges the shards with `scheduled_jobs.py mutation-merge`.
 mutation-shard index:
     #!/usr/bin/env bash
     set -euo pipefail
-    mapfile -t globs < <(uv run python scripts/scheduled_jobs.py mutation-shard --index {{ index }})
-    mapfile -t mine < <(uv run python scripts/scheduled_jobs.py mutation-shard --index {{ index }} --files)
-    uv run mutmut run "${globs[@]}"
-    printf 'mutants/%s.meta\n' "${mine[@]}" > mutants/shard-files.txt
-    find mutants/src -name '*.meta' | grep -vxFf mutants/shard-files.txt | xargs -r rm --
+    glob="$(uv run python scripts/scheduled_jobs.py mutation-shard --index {{ index }})"
+    uv run mutmut run "$glob"
 
 # Compare the vendored Paperless schema and docs with the latest stable 3.x release (weekly job;
 # design 9.5). Needs docker and the network; changes nothing in the repository. DRIFT_REPORT=path

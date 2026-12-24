@@ -34,8 +34,10 @@ STALE_EXIT_CODE = 4
 # place the threshold lives; changing it needs a decision (doc-2).
 MUTATION_GATE = 80.0
 # Parallel jobs of the weekly mutation run (mutation.yml): one job scores about 36 700 of the
-# 43 125 mutants in the 345 minutes a hosted job may run (PLMCP-142).
-MUTATION_SHARDS = 6
+# 43 125 mutants in the 345 minutes a hosted job may run, and six jobs split by module left three
+# of them out of time (PLMCP-142). Each shard takes the mutants whose number ends in its digits, so
+# the count must divide ten.
+MUTATION_SHARDS = 10
 MAX_LISTED = 50
 
 # Stable releases only: pre-releases (v3.5.0-beta.rc1) do not end after the patch number.
@@ -472,9 +474,8 @@ class _Args(argparse.Namespace):
     hashes: Path | None = None
     index: int = 0
     total: int = MUTATION_SHARDS
-    files: bool = False
-    root: Path = Path()
-    source: list[str] | None = None
+    shards: list[Path] | None = None
+    into: Path = Path()
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -503,61 +504,89 @@ def _parser() -> argparse.ArgumentParser:
     _ = score.add_argument("--results", type=Path, help="`mutmut results` output")
     _ = score.add_argument("--equivalents", type=Path, help="reviewed equivalents (TOML)")
     _ = score.add_argument("--hashes", type=Path, help="mutmut-stats.json (function hashes)")
-    shard = commands.add_parser("mutation-shard", help="the mutants of one weekly-run shard")
+    shard = commands.add_parser("mutation-shard", help="the mutmut glob of one weekly-run shard")
     _ = shard.add_argument("--index", type=int, required=True, help="the shard, from 1")
     _ = shard.add_argument("--total", type=int, default=MUTATION_SHARDS)
-    _ = shard.add_argument("--files", action="store_true", help="module paths, not mutmut globs")
-    _ = shard.add_argument("--root", type=Path, default=Path(), help="the repository")
-    _ = shard.add_argument("--source", action="append", help="source path (default: pyproject)")
+    merge = commands.add_parser("mutation-merge", help="merge the results of the shards")
+    _ = merge.add_argument("shards", type=Path, nargs="+", help="one results directory per shard")
+    _ = merge.add_argument("--into", type=Path, required=True, help="the mutants/ directory")
     return parser
 
 
-def mutation_sources(root: Path) -> list[str]:
-    """The ``source_paths`` of ``[tool.mutmut]`` in pyproject.toml."""
-    config = TypeAdapter(dict[str, object]).validate_python(
-        tomllib.loads((root / "pyproject.toml").read_text("utf-8"))["tool"]
-    )
-    mutmut = TypeAdapter(dict[str, object]).validate_python(config["mutmut"])
-    return TypeAdapter(list[str]).validate_python(mutmut["source_paths"])
+def mutant_glob(index: int, *, total: int = MUTATION_SHARDS) -> str:
+    """The mutmut name pattern of shard ``index`` (from 1): mutants whose number ends in its digits.
 
-
-def mutated_modules(root: Path, sources: Sequence[str]) -> dict[str, int]:
-    """Every module mutmut mutates, relative to root, with its size in bytes."""
-    return {
-        path.relative_to(root).as_posix(): path.stat().st_size
-        for source in sources
-        for path in sorted((root / source).rglob("*.py"))
-        if path.name != "__init__.py"
-    }
-
-
-def mutation_shards(sizes: Mapping[str, int], *, total: int) -> list[list[str]]:
-    """The modules of each shard: largest first, each to the shard with the least so far."""
-    if total > len(sizes):
-        message = f"more shards than modules ({total} > {len(sizes)})"
+    mutmut numbers the mutants of each function from 1, so every function, the costly ones whose
+    mutants run most of the suite included, spreads over all shards; a split by module left three
+    shards with the modules every test calls, and they ran out of time (PLMCP-142).
+    """
+    if 10 % total:
+        message = f"{total} shards do not split the ten last digits evenly"
         raise JobError(message)
-    shards: list[list[str]] = [[] for _ in range(total)]
-    loads = [0] * total
-    for path in sorted(sizes, key=lambda p: (-sizes[p], p)):
-        lightest = loads.index(min(loads))
-        shards[lightest].append(path)
-        loads[lightest] += sizes[path]
-    return [sorted(shard) for shard in shards]
-
-
-def mutant_glob(path: str) -> str:
-    """The mutmut name pattern for the mutants of a module (``src/a/b.py`` gives ``a.b.*``)."""
-    module = path.removeprefix("src/").removesuffix(".py").replace("/", ".")
-    return f"{module}.*"
-
-
-def _mutation_shard(args: _Args, out: TextIO) -> None:
-    if not 1 <= args.index <= args.total:
-        message = f"there is no shard {args.index} of {args.total}"
+    if not 1 <= index <= total:
+        message = f"there is no shard {index} of {total}"
         raise JobError(message)
-    sources = args.source or mutation_sources(args.root)
-    shard = mutation_shards(mutated_modules(args.root, sources), total=args.total)[args.index - 1]
-    _say(out, "\n".join(shard if args.files else [mutant_glob(path) for path in shard]))
+    digits = "".join(str(digit) for digit in range(10) if digit % total == index - 1)
+    return f"*__mutmut_*[{digits}]"
+
+
+def merge_mutation_shards(shards: Sequence[Path], into: Path) -> int:
+    """Merge the mutmut results of the shard directories into ``into``; returns the mutants merged.
+
+    Every shard holds the meta file of every module, with results only for its own mutants (the
+    others stay ``null``), and the same ``mutmut-stats.json``.
+    """
+    merged: dict[Path, dict[str, dict[str, object]]] = {}
+    owner: dict[str, Path] = {}
+    for shard in shards:
+        for meta_path in sorted(shard.rglob("*.meta")):
+            meta = TypeAdapter(dict[str, dict[str, object]]).validate_json(_read(meta_path))
+            target = merged.setdefault(meta_path.relative_to(shard), meta)
+            _take_results(target, meta, shard=shard, owner=owner)
+    for relative, meta in merged.items():
+        path = into / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _ = path.write_text(json.dumps(meta, indent=4), encoding="utf-8")
+    stats = shards[0] / "mutmut-stats.json"
+    _ = (into / "mutmut-stats.json").write_text(_read(stats), encoding="utf-8")
+    return len(owner)
+
+
+_RESULT_FIELDS = (
+    "exit_code_by_key",
+    "durations_by_key",
+    "estimated_durations_by_key",
+    "type_check_error_by_key",
+)
+
+
+def _take_results(
+    target: dict[str, dict[str, object]],
+    meta: Mapping[str, Mapping[str, object]],
+    *,
+    shard: Path,
+    owner: dict[str, Path],
+) -> None:
+    """Copy the results the shard has into ``target``; a mutant two shards ran is an error."""
+    for key, exit_code in meta["exit_code_by_key"].items():
+        if exit_code is None:
+            continue
+        if key in owner:
+            message = f"{key} has results in {owner[key]} and {shard}"
+            raise JobError(message)
+        owner[key] = shard
+        for field in _RESULT_FIELDS:
+            if key in meta[field]:
+                target[field][key] = meta[field][key]
+
+
+def _mutation_shards(args: _Args, out: TextIO) -> None:
+    """The ``mutation-shard`` and ``mutation-merge`` commands."""
+    if args.command == "mutation-shard":
+        _say(out, mutant_glob(args.index, total=args.total))
+    else:
+        count = merge_mutation_shards(args.shards or [], args.into)
+        _say(out, f"merged the results of {count} mutants")
 
 
 def _say(out: TextIO, text: str) -> None:
@@ -635,8 +664,8 @@ def main(
                     description=args.description,
                 )
                 _say(out, message)
-            case "mutation-shard":
-                _mutation_shard(args, out)
+            case "mutation-shard" | "mutation-merge":
+                _mutation_shards(args, out)
             case _:  # mutation-score
                 return _mutation_score(args, out, err)
     except JobError as error:

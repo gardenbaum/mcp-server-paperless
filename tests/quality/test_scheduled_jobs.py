@@ -1,5 +1,6 @@
 """Tests of the helpers behind the scheduled quality jobs (design 9.2, 9.5, PLMCP-14)."""
 
+import fnmatch
 import io
 import json
 import sys
@@ -788,58 +789,93 @@ def test_main_open_issue_labels_a_new_label_with_the_given_description(tmp_path:
 # --- mutation shards (PLMCP-142) ---------------------------------------------------------------
 
 
-def test_mutation_shards_put_every_module_in_exactly_one_shard_balanced_by_size() -> None:
-    sizes = {"a.py": 90, "b.py": 60, "c.py": 50, "d.py": 40, "e.py": 10}
+def test_the_shard_globs_give_every_mutant_to_exactly_one_shard() -> None:
+    names = [f"pkg.mod.x_f__mutmut_{number}" for number in range(1, 250)]
 
-    shards = scheduled_jobs.mutation_shards(sizes, total=2)
-
-    assert sorted(path for shard in shards for path in shard) == sorted(sizes)
-    assert shards == [["a.py", "d.py"], ["b.py", "c.py", "e.py"]]
-
-
-def test_mutation_shards_leave_no_shard_empty_when_there_are_fewer_modules() -> None:
-    with pytest.raises(scheduled_jobs.JobError, match="more shards than modules"):
-        _ = scheduled_jobs.mutation_shards({"a.py": 1}, total=2)
+    for total in (1, 2, 5, 10):
+        globs = [scheduled_jobs.mutant_glob(index, total=total) for index in range(1, total + 1)]
+        owners = [[glob for glob in globs if fnmatch.fnmatch(name, glob)] for name in names]
+        assert all(len(owner) == 1 for owner in owners), total
 
 
-def test_mutant_glob_names_the_mutants_of_one_module() -> None:
-    glob = scheduled_jobs.mutant_glob("src/mcp_server_paperless/services/bulk_updates.py")
-
-    assert glob == "mcp_server_paperless.services.bulk_updates.*"
-
-
-def test_main_mutation_shard_prints_the_globs_or_the_files_of_one_shard(tmp_path: Path) -> None:
-    source = tmp_path / "src" / "pkg" / "services"
-    source.mkdir(parents=True)
-    _ = (source / "__init__.py").write_text("", encoding="utf-8")
-    _ = (source / "big.py").write_text("x = 1\n" * 50, encoding="utf-8")
-    _ = (source / "small.py").write_text("x = 1\n", encoding="utf-8")
-    root = ["--root", str(tmp_path), "--source", "src/pkg/services"]
-
-    first = run_main(["mutation-shard", "--index", "1", "--total", "2", *root])
-    second = run_main(["mutation-shard", "--index", "2", "--total", "2", "--files", *root])
-
-    assert first[:2] == (0, "pkg.services.big.*\n")
-    assert second[:2] == (0, "src/pkg/services/small.py\n")
+def test_a_shard_glob_spreads_the_mutants_of_one_function() -> None:
+    assert scheduled_jobs.mutant_glob(4, total=10) == "*__mutmut_*[3]"
+    assert scheduled_jobs.mutant_glob(2, total=5) == "*__mutmut_*[16]"
 
 
-def test_main_mutation_shard_refuses_an_index_outside_the_shards(tmp_path: Path) -> None:
+@pytest.mark.parametrize(("index", "total", "reason"), [(3, 2, "shard 3 of 2"), (1, 3, "ten")])
+def test_main_mutation_shard_refuses_a_shard_that_does_not_exist(
+    index: int, total: int, reason: str
+) -> None:
+    code, _, err, _ = run_main_err(["mutation-shard", "--index", str(index), "--total", str(total)])
+
+    assert code == 1
+    assert reason in err
+
+
+def test_main_mutation_shard_prints_the_glob_of_one_shard() -> None:
+    assert run_main(["mutation-shard", "--index", "1", "--total", "2"])[:2] == (
+        0,
+        "*__mutmut_*[02468]\n",
+    )
+
+
+def shard_meta(results: dict[str, int | None]) -> dict[str, object]:
+    return {
+        "exit_code_by_key": results,
+        "hash_by_function_name": {"x_f": "abc"},
+        "type_check_error_by_key": {},
+        "durations_by_key": {key: 1.5 for key, code in results.items() if code is not None},
+        "estimated_durations_by_key": {
+            key: 2.0 for key, code in results.items() if code is not None
+        },
+        "source_span_by_key": {},
+        "removed_span_by_key": {},
+    }
+
+
+def write_shard(root: Path, results: dict[str, int | None]) -> Path:
+    meta = root / "src" / "pkg" / "mod.py.meta"
+    meta.parent.mkdir(parents=True)
+    _ = meta.write_text(json.dumps(shard_meta(results)), encoding="utf-8")
+    _ = (root / "mutmut-stats.json").write_text('{"function_hashes": {}}', encoding="utf-8")
+    return root
+
+
+def test_main_mutation_merge_joins_the_results_of_every_shard(tmp_path: Path) -> None:
+    first = write_shard(tmp_path / "one", {"m.x_f__mutmut_1": 1, "m.x_f__mutmut_2": None})
+    second = write_shard(tmp_path / "two", {"m.x_f__mutmut_1": None, "m.x_f__mutmut_2": 0})
+    into = tmp_path / "mutants"
+
+    code, out, _ = run_main(["mutation-merge", str(first), str(second), "--into", str(into)])
+
+    merged = cast(
+        "dict[str, object]",
+        json.loads((into / "src" / "pkg" / "mod.py.meta").read_text(encoding="utf-8")),
+    )
+    assert (code, out) == (0, "merged the results of 2 mutants\n")
+    assert merged["exit_code_by_key"] == {"m.x_f__mutmut_1": 1, "m.x_f__mutmut_2": 0}
+    assert merged["durations_by_key"] == {"m.x_f__mutmut_1": 1.5, "m.x_f__mutmut_2": 1.5}
+    assert (into / "mutmut-stats.json").read_text(encoding="utf-8") == '{"function_hashes": {}}'
+
+
+def test_main_mutation_merge_refuses_a_mutant_two_shards_ran(tmp_path: Path) -> None:
+    first = write_shard(tmp_path / "one", {"m.x_f__mutmut_1": 1})
+    second = write_shard(tmp_path / "two", {"m.x_f__mutmut_1": 0})
+
     code, _, err, _ = run_main_err(
-        ["mutation-shard", "--index", "3", "--total", "2", "--root", str(tmp_path)]
+        ["mutation-merge", str(first), str(second), "--into", str(tmp_path / "mutants")]
     )
 
     assert code == 1
-    assert "shard 3 of 2" in err
+    assert "m.x_f__mutmut_1 has results in" in err
 
 
-def test_the_weekly_mutation_run_shards_every_mutated_module() -> None:
+def test_the_weekly_mutation_run_has_a_job_for_every_shard() -> None:
     root = Path(__file__).resolve().parents[2]
-    sizes = scheduled_jobs.mutated_modules(root, scheduled_jobs.mutation_sources(root))
     total = scheduled_jobs.MUTATION_SHARDS
 
-    shards = scheduled_jobs.mutation_shards(sizes, total=total)
     workflow = (root / ".github" / "workflows" / "mutation.yml").read_text(encoding="utf-8")
 
-    assert len(shards) == total
-    assert sorted(path for shard in shards for path in shard) == sorted(sizes)
+    assert scheduled_jobs.mutant_glob(total, total=total)
     assert f"shard: [{', '.join(str(k) for k in range(1, total + 1))}]" in workflow

@@ -5,10 +5,10 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-24T01:10:37Z'
-updated_date: '2026-12-24T02:38:30Z'
+updated_date: '2026-12-24T08:30:43Z'
 field_updated_at:
   status: '2026-12-24T01:10:41.392Z'
-  content: '2026-12-24T02:38:30.168Z'
+  content: '2026-12-24T08:30:43.632Z'
 labels: []
 dependencies:
   - PLMCP-141
@@ -25,6 +25,8 @@ workflow_history:
     status: In Progress
   - at: '2026-12-24T01:30:55Z'
     checked: {ac: [1]}
+  - at: '2026-12-24T08:30:34Z'
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -35,8 +37,8 @@ With PLMCP-141 the weekly mutation run gets past its baseline and no longer kill
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [x] #1 scheduled_jobs.py assigns every mutated module of services/ and paperless/ to exactly one of N shards, balanced by source size
-- [ ] #2 mutation.yml runs the shards as parallel jobs and a final job scores their combined results against the unchanged 80 % gate and the equivalents file
+- [x] #1 scheduled_jobs.py gives every mutant of services/ and paperless/ to exactly one of N shards, spreading the mutants of each function over all shards
+- [ ] #2 mutation.yml runs the shards as parallel jobs and a final job merges and scores their combined results against the unchanged 80 % gate and the equivalents file
 - [ ] #3 A dispatched run reports a score for all 43 125 mutants
 <!-- AC:END -->
 
@@ -51,9 +53,9 @@ With PLMCP-141 the weekly mutation run gets past its baseline and no longer kill
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. scheduled_jobs.py mutation-shard --index K --total N [--files]: greedy by size over source_paths modules, prints mutmut globs or file paths (tests first).
-2. just mutation-shard K N: mutmut run on the globs, drop metas of other files.
-3. mutation.yml: matrix of 6 shards uploading metas + mutmut-stats.json, final job merging them and running the existing score.
+1. scheduled_jobs.py mutation-shard --index K --total N prints the mutmut glob of shard K: the mutants whose number ends in its digits (N divides 10). mutation-merge joins the shards' meta files (tests first).
+2. just mutation-shard K: mutmut run on that glob.
+3. mutation.yml: matrix of 10 shards uploading metas + mutmut-stats.json, final job merging them (mutation-merge) and running the existing score.
 4. Dispatch and record the score.
 <!-- SECTION:PLAN:END -->
 
@@ -63,4 +65,6 @@ With PLMCP-141 the weekly mutation run gets past its baseline and no longer kill
 mutation-shard in scripts/scheduled_jobs.py (greedy by bytes, 6 shards of about 242 kB each), just mutation-shard / mutation-score, mutation.yml with a shard matrix and a scoring job that merges the shards metas. Tests first: 6 new tests red, then green.
 
 First sharded run (e066634): shards 1, 3 and 4 stopped in mutmut "Running clean tests" with pytest exit 4 (usage error): with a selection mutmut runs the recorded tests by node id in a further pytest session of the same process. Collecting twice in one process showed 8 ids that change: test_a_blank_text_is_no_filter used ids=ascii, whose backslash pytest escapes again in each session. Plain ids now; a quality test collects the mutation test set twice in one process and fails on any changed id (red with the old ids).
+
+Second sharded run (9532fe1, run 51493278720): shards 2, 6 and 1 finished in 2 h 18 min, 3 h 01 min and 3 h 48 min; shards 3, 4 and 5 hit the 345-minute limit. Their meta files show why: the cost is in a few functions whose mutants run most of the suite (the __init__ of PaperlessClient, UploadService, VersionUploadService, FileSink: about 1 350 s of tests each, a surviving or timed-out mutant 30 to 70 min), and the split by module put the modules every test calls (errors, auth, instance, paperless/documents, ...) together. The acceptance criteria changed accordingly: shards now take the mutants by the last digit of their number, so every function's mutants spread over all 10 shards; each shard keeps every module's meta file with results only for its own mutants, and mutation-merge joins them (refusing a mutant two shards ran). The workflow test failed first (6 shards), then passed with 10; the glob and merge tests check the partition and the merge against shard metas. Gate, threshold and equivalents are unchanged.
 <!-- SECTION:NOTES:END -->
