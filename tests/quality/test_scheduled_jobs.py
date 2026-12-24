@@ -1,5 +1,6 @@
 """Tests of the helpers behind the scheduled quality jobs (design 9.2, 9.5, PLMCP-14)."""
 
+import fnmatch
 import io
 import json
 import sys
@@ -783,3 +784,98 @@ def test_main_open_issue_labels_a_new_label_with_the_given_description(tmp_path:
     assert code == 0
     label = ("gh", "label", "create", "backlog-drift", "--force", "--description")
     assert gh.calls[1] == (*label, "Backlog.md instructions behind the release")
+
+
+# --- mutation shards (PLMCP-142) ---------------------------------------------------------------
+
+
+def test_the_shard_globs_give_every_mutant_to_exactly_one_shard() -> None:
+    names = [f"pkg.mod.x_f__mutmut_{number}" for number in range(1, 250)]
+
+    for total in (1, 2, 5, 10):
+        globs = [scheduled_jobs.mutant_glob(index, total=total) for index in range(1, total + 1)]
+        owners = [[glob for glob in globs if fnmatch.fnmatch(name, glob)] for name in names]
+        assert all(len(owner) == 1 for owner in owners), total
+
+
+def test_a_shard_glob_spreads_the_mutants_of_one_function() -> None:
+    assert scheduled_jobs.mutant_glob(4, total=10) == "*__mutmut_*[3]"
+    assert scheduled_jobs.mutant_glob(2, total=5) == "*__mutmut_*[16]"
+
+
+@pytest.mark.parametrize(("index", "total", "reason"), [(3, 2, "shard 3 of 2"), (1, 3, "ten")])
+def test_main_mutation_shard_refuses_a_shard_that_does_not_exist(
+    index: int, total: int, reason: str
+) -> None:
+    code, _, err, _ = run_main_err(["mutation-shard", "--index", str(index), "--total", str(total)])
+
+    assert code == 1
+    assert reason in err
+
+
+def test_main_mutation_shard_prints_the_glob_of_one_shard() -> None:
+    assert run_main(["mutation-shard", "--index", "1", "--total", "2"])[:2] == (
+        0,
+        "*__mutmut_*[02468]\n",
+    )
+
+
+def shard_meta(results: dict[str, int | None]) -> dict[str, object]:
+    return {
+        "exit_code_by_key": results,
+        "hash_by_function_name": {"x_f": "abc"},
+        "type_check_error_by_key": {},
+        "durations_by_key": {key: 1.5 for key, code in results.items() if code is not None},
+        "estimated_durations_by_key": {
+            key: 2.0 for key, code in results.items() if code is not None
+        },
+        "source_span_by_key": {},
+        "removed_span_by_key": {},
+    }
+
+
+def write_shard(root: Path, results: dict[str, int | None]) -> Path:
+    meta = root / "src" / "pkg" / "mod.py.meta"
+    meta.parent.mkdir(parents=True)
+    _ = meta.write_text(json.dumps(shard_meta(results)), encoding="utf-8")
+    _ = (root / "mutmut-stats.json").write_text('{"function_hashes": {}}', encoding="utf-8")
+    return root
+
+
+def test_main_mutation_merge_joins_the_results_of_every_shard(tmp_path: Path) -> None:
+    first = write_shard(tmp_path / "one", {"m.x_f__mutmut_1": 1, "m.x_f__mutmut_2": None})
+    second = write_shard(tmp_path / "two", {"m.x_f__mutmut_1": None, "m.x_f__mutmut_2": 0})
+    into = tmp_path / "mutants"
+
+    code, out, _ = run_main(["mutation-merge", str(first), str(second), "--into", str(into)])
+
+    merged = cast(
+        "dict[str, object]",
+        json.loads((into / "src" / "pkg" / "mod.py.meta").read_text(encoding="utf-8")),
+    )
+    assert (code, out) == (0, "merged the results of 2 mutants\n")
+    assert merged["exit_code_by_key"] == {"m.x_f__mutmut_1": 1, "m.x_f__mutmut_2": 0}
+    assert merged["durations_by_key"] == {"m.x_f__mutmut_1": 1.5, "m.x_f__mutmut_2": 1.5}
+    assert (into / "mutmut-stats.json").read_text(encoding="utf-8") == '{"function_hashes": {}}'
+
+
+def test_main_mutation_merge_refuses_a_mutant_two_shards_ran(tmp_path: Path) -> None:
+    first = write_shard(tmp_path / "one", {"m.x_f__mutmut_1": 1})
+    second = write_shard(tmp_path / "two", {"m.x_f__mutmut_1": 0})
+
+    code, _, err, _ = run_main_err(
+        ["mutation-merge", str(first), str(second), "--into", str(tmp_path / "mutants")]
+    )
+
+    assert code == 1
+    assert "m.x_f__mutmut_1 has results in" in err
+
+
+def test_the_weekly_mutation_run_has_a_job_for_every_shard() -> None:
+    root = Path(__file__).resolve().parents[2]
+    total = scheduled_jobs.MUTATION_SHARDS
+
+    workflow = (root / ".github" / "workflows" / "mutation.yml").read_text(encoding="utf-8")
+
+    assert scheduled_jobs.mutant_glob(total, total=total)
+    assert f"shard: [{', '.join(str(k) for k in range(1, total + 1))}]" in workflow

@@ -213,6 +213,11 @@ also_copy = [
 # tests/quality tests the job scripts and tests/rendering the renderer (minutes of large images).
 # Of the code under mutation the renderer uses only page_ranges, which has its own tests.
 pytest_add_cli_args = ["--no-cov", "--ignore=tests/quality", "--ignore=tests/rendering"]
+# A mutant gets (estimated test time + 10 s) * 3 of wall time before it counts as a timeout
+# (mutmut's default multiplier of 15 let one hanging mutant of a 1 400-second test set hold its
+# worker for over five hours, PLMCP-142). Survivors took up to 1.7 times their estimate.
+timeout_multiplier = 3.0
+timeout_constant = 10.0
 pytest_add_cli_args_test_selection = ["tests"]
 
 # --- Architecture (design §5.1) ----------------------------------------------

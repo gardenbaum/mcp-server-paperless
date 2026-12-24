@@ -1069,7 +1069,9 @@ async def test_ai_suggestions_without_a_trigger_that_can_run_them_are_refused() 
 BLANK = (" ", "\t", "\u00a0 ")
 
 
-@pytest.mark.parametrize("blank", BLANK, ids=ascii)
+# Plain ids: an id from ascii() holds a backslash, which pytest escapes once more in each further
+# session of the same process, so mutmut could not select the test again (PLMCP-142).
+@pytest.mark.parametrize("blank", BLANK, ids=["space", "tab", "no-break-space"])
 @pytest.mark.parametrize("name", ["filename", "path", "match", "custom_field_query"])
 async def test_a_blank_text_is_no_filter(name: str, blank: str) -> None:
     setup = Setup(writes=False)

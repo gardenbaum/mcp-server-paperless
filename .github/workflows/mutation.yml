@@ -3,6 +3,9 @@ name: Mutation testing
 # Weekly and on demand (design 9.2, 9.5). The score goes to the job summary and an artifact; the
 # run fails below the 80 % gate (MUTATION_GATE in scripts/scheduled_jobs.py, PLMCP-21) and while
 # an entry of mutation-equivalents.toml is stale, after the summary is published.
+# One job scores only about 36 700 of the 43 125 mutants in the time a hosted job may run, so the
+# mutants are split over parallel shards by the last digit of their number (MUTATION_SHARDS,
+# PLMCP-142) and one job merges and scores them all.
 on:
   schedule:
     - cron: "23 3 * * 0"
@@ -16,10 +19,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  mutation:
+  shard:
     runs-on: ubuntu-latest
-    # About five hours for the ~43 000 mutants (PLMCP-141); a hosted job may run 360 minutes.
+    # A hosted job may run 360 minutes.
     timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,10 +45,50 @@ jobs:
       # 4 GiB of address space for each process of the run (mutmut, its workers, the tests): a
       # mutant that allocates without end fails with MemoryError instead of starving the runner,
       # which twice lost communication at about 22 600 mutants (PLMCP-141).
-      - name: Run mutmut on services/ and paperless/ (fails below the gate)
+      - name: Run mutmut on the modules of this shard
         run: |
           ulimit -v 4194304
-          just mutation
+          just mutation-shard ${{ matrix.shard }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-shard-${{ matrix.shard }}
+          path: |
+            mutants/src/**/*.meta
+            mutants/mutmut-stats.json
+          if-no-files-found: error
+          retention-days: 7
+
+  mutation:
+    needs: shard
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Install just
+        run: uv tool install rust-just --constraints .github/tools/requirements.txt
+
+      - name: Sync dependencies
+        run: uv sync --locked
+
+      # One directory per shard: every shard holds the meta file of every module.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: mutation-shard-*
+          path: shards
+
+      - name: Merge the results of the shards
+        run: uv run python scripts/scheduled_jobs.py mutation-merge shards/* --into mutants
+
+      - name: Score all shards (fails below the gate)
+        run: just mutation-score
 
       # Runs when the gate failed, too: that is when the numbers matter most.
       - name: Publish the mutation score
