@@ -233,12 +233,10 @@ async def test_a_call_over_http_is_refused_by_the_tool_or_by_the_parser() -> Non
                 answers.append(response.text)
 
     # mcp 2.4 answers the parser's refusal without the parser's detail (it named the surrogate).
-    assert json.loads(answers[0]) == {
-        "jsonrpc": "2.0",
-        "id": 9,
-        "error": {"code": -32700, "message": "Parse error"},
-    }
-    assert REASON in answers[1]
+    # Since mcp 2.4.1 the sessionless protocol parses with pydantic_core as well, so its parser
+    # refuses the call before the tool sees it (#4170).
+    refused = {"jsonrpc": "2.0", "id": 9, "error": {"code": -32700, "message": "Parse error"}}
+    assert [json.loads(answer) for answer in answers] == [refused, refused]
     assert len(fake.state.documents[0].notes) == notes
 
 
