@@ -207,7 +207,10 @@ async def test_a_view_grant_reads_notes_but_writing_them_needs_a_change_grant_an
 
     with pytest.raises(PermissionDenied):
         _ = await without_change_permission.document_writes.add_note(granted_alone, "no")
-    assert await user.documents.list_document_notes(viewed) == (note,)
+    # 3.6.3 hides the author of another user's note from a user without `view_user` (#15116).
+    assert await user.documents.list_document_notes(viewed) == (
+        note.model_copy(update={"user": None}),
+    )
     with pytest.raises(PermissionDenied):
         _ = await user.document_writes.add_note(viewed, "no")
     with pytest.raises(PermissionDenied):
@@ -219,6 +222,31 @@ async def test_a_view_grant_reads_notes_but_writing_them_needs_a_change_grant_an
 
     assert await admin.documents.list_document_notes(viewed) == (note,)
     assert await admin.documents.list_document_notes(changed) == ()
+
+
+@pytest.mark.contract(ADD)
+@pytest.mark.decision("decision-127")
+async def test_only_a_user_who_may_view_users_sees_who_wrote_the_notes_of_others(
+    backend: Backend,
+) -> None:
+    # 3.6.3 (#15116): without the global `view_user` permission, a note shows its author only to
+    # the author; the notes of others show none, in the note list and in a document row alike.
+    admin, document = backend.admin, backend.new_document()
+    theirs = await admin.document_writes.add_note(document, "admin's note")
+    author = f"contract-author-{theirs.id}"
+    user = backend.restricted(CHANGING, change=[document], name=author)
+
+    mine = await user.document_writes.add_note(document, "my note")
+
+    assert mine.user == author
+    expected = {"admin's note": None, "my note": author}
+    listed = await user.documents.list_document_notes(document)
+    assert {note.note: note.user for note in listed} == expected
+    [found] = await user.documents.read_rows([document], ["notes"], max_bytes=1_000_000)
+    assert {note.note: note.user for note in found.notes or ()} == expected
+    seer = backend.restricted(CHANGING | {"view_user"}, view=[document])
+    listed = await seer.documents.list_document_notes(document)
+    assert {note.note: note.user for note in listed} == {"admin's note": "admin", "my note": author}
 
 
 @pytest.mark.contract(DELETE_DOCUMENT)

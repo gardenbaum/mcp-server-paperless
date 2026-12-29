@@ -8,7 +8,7 @@
 
 Install for Claude Code:
 `claude mcp add paperless --env PAPERLESS_URL=https://paperless.example.org --env PAPERLESS_TOKEN=your-api-token -- uvx mcp-server-paperless@latest`.
-It needs paperless-ngx 3.6.2 or later (API version 10) and a Paperless API token; the server acts
+It needs paperless-ngx 3.6.3 or later (API version 10) and a Paperless API token; the server acts
 as the user of that token. Over HTTP (container image `ghcr.io/gardenbaum/mcp-server-paperless`)
 it does not start without bearer tokens or OpenID Connect.
 

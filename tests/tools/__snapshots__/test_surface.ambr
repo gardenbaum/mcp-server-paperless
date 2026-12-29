@@ -1067,7 +1067,7 @@
                     'type': 'null',
                   }),
                 ]),
-                'description': 'Username of the author, if known.',
+                'description': 'Username of the author; null if unknown or hidden (needs view_user).',
               }),
             }),
             'required': list([
@@ -12470,7 +12470,7 @@
                           'type': 'null',
                         }),
                       ]),
-                      'description': 'Username of the author, if known.',
+                      'description': 'Username of the author; null if unknown or hidden (needs view_user).',
                     }),
                   }),
                   'required': list([
@@ -16792,7 +16792,7 @@
                       'type': 'null',
                     }),
                   ]),
-                  'description': 'Username of the author, if known.',
+                  'description': 'Username of the author; null if unknown or hidden (needs view_user).',
                 }),
               }),
               'required': list([
@@ -23374,7 +23374,7 @@
                                 'type': 'null',
                               }),
                             ]),
-                            'description': 'Username of the author, if known.',
+                            'description': 'Username of the author; null if unknown or hidden (needs view_user).',
                           }),
                         }),
                         'required': list([
@@ -29910,7 +29910,7 @@
                           'type': 'null',
                         }),
                       ]),
-                      'description': 'Username of the author, if known.',
+                      'description': 'Username of the author; null if unknown or hidden (needs view_user).',
                     }),
                   }),
                   'required': list([
@@ -37515,7 +37515,7 @@
                     'type': 'null',
                   }),
                 ]),
-                'description': 'Username of the author, if known.',
+                'description': 'Username of the author; null if unknown or hidden (needs view_user).',
               }),
             }),
             'required': list([
@@ -39391,7 +39391,7 @@
                           'type': 'null',
                         }),
                       ]),
-                      'description': 'Username of the author, if known.',
+                      'description': 'Username of the author; null if unknown or hidden (needs view_user).',
                     }),
                   }),
                   'required': list([
@@ -42604,7 +42604,7 @@
                           'type': 'null',
                         }),
                       ]),
-                      'description': 'Username of the author, if known.',
+                      'description': 'Username of the author; null if unknown or hidden (needs view_user).',
                     }),
                   }),
                   'required': list([
@@ -45873,7 +45873,7 @@
                           'type': 'null',
                         }),
                       ]),
-                      'description': 'Username of the author, if known.',
+                      'description': 'Username of the author; null if unknown or hidden (needs view_user).',
                     }),
                   }),
                   'required': list([
@@ -50195,7 +50195,7 @@
                       'type': 'null',
                     }),
                   ]),
-                  'description': 'Username of the author, if known.',
+                  'description': 'Username of the author; null if unknown or hidden (needs view_user).',
                 }),
               }),
               'required': list([
@@ -55542,7 +55542,7 @@
                                 'type': 'null',
                               }),
                             ]),
-                            'description': 'Username of the author, if known.',
+                            'description': 'Username of the author; null if unknown or hidden (needs view_user).',
                           }),
                         }),
                         'required': list([

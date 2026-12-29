@@ -605,7 +605,7 @@ async def test_the_system_report_checks_for_an_update_on_request() -> None:
 
     assert plain["update"] is None
     assert checked["update"] == {
-        "newest_release": "v3.6.2",
+        "newest_release": "v3.6.3",
         "update_available": False,
         "note": None,
     }
