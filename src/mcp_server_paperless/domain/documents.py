@@ -351,7 +351,10 @@ class Note(BaseModel):
     note: str
     format: Annotated[str | None, Field(description="plain or markdown.")] = None
     created: datetime | None
-    user: Annotated[str | None, Field(description="Username of the author, if known.")]
+    user: Annotated[
+        str | None,
+        Field(description="Username of the author; null if unknown or hidden (needs view_user)."),
+    ]
 
 
 class DocumentVersion(BaseModel):

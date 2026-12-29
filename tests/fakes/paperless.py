@@ -1,6 +1,6 @@
 """FakePaperless: an in-memory Paperless that implements the domain ports (design 9.1).
 
-It behaves like 3.6.2, the reference and oldest supported release (decision-126).
+It behaves like 3.6.3, the reference and oldest supported release (decision-127).
 
 Services and tools are tested against it instead of mocks. The contract suite (tests/contract)
 runs the same tests against it and against the adapter on live Paperless, so it cannot drift.
@@ -14,7 +14,7 @@ runs the same tests against it and against the adapter on live Paperless, so it 
   tool that writes fails its own tests. tests/contract/test_coverage.py checks that every
   method of a `*Writer` port is decorated.
 
-Adding a port method: implement it here with Paperless 3.6.2's behaviour (read the view in the
+Adding a port method: implement it here with Paperless 3.6.3's behaviour (read the view in the
 Paperless source of the tag, not the docs alone), extend the state only as far as it needs, and
 write its contract tests.
 """
@@ -286,7 +286,7 @@ MAX_TITLE = 128
 # And of version labels.
 MAX_LABEL = 64
 
-VERSION = "3.6.2"
+VERSION = "3.6.3"
 API_VERSION = 10
 
 # A PDF that is taken but cannot be consumed (the live tests fail their tasks with it too).
@@ -4596,7 +4596,7 @@ class FakePaperless:
 
     async def list_document_notes(self, document_id: int) -> tuple[Note, ...]:
         """`DocumentReader.list_document_notes` (the `notes` action: `view_note` is required)."""
-        return tuple(self._sub(document_id, "view_note").notes)
+        return tuple(_authored(n, self.user) for n in self._sub(document_id, "view_note").notes)
 
     async def list_document_history(self, document_id: int) -> tuple[HistoryEntry, ...]:
         """`DocumentReader.list_document_history` (the `history` action).
@@ -4965,7 +4965,18 @@ def _ordered(
 
 def _notes(document: FakeDocument, user: FakeUser) -> list[Note]:
     """The notes a document shows the user: none without `view_note` (3.6.2, decision-126)."""
-    return document.notes if user.has("view_note") else []
+    return [_authored(note, user) for note in document.notes] if user.has("view_note") else []
+
+
+def _authored(note: Note, user: FakeUser) -> Note:
+    """A note as the user sees it: the author only with `view_user` or to the author (3.6.3).
+
+    NotesSerializer.to_representation in 3.6.3 (#15116, decision-127) leaves the author out
+    (null) for a reader without the global `view_user` permission, unless the reader wrote it.
+    """
+    if note.user in {None, user.username} or user.has("view_user"):
+        return note
+    return note.model_copy(update={"user": None})
 
 
 def _record(
