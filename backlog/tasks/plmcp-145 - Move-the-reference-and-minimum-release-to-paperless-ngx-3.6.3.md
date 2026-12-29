@@ -5,10 +5,10 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-29T08:39:49Z'
-updated_date: '2026-12-29T08:40:34Z'
+updated_date: '2026-12-29T09:01:59Z'
 field_updated_at:
   status: '2026-12-29T08:40:34.299Z'
-  content: '2026-12-29T08:40:22.056Z'
+  content: '2026-12-29T09:01:59.699Z'
 labels:
   - paperless
   - upstream
@@ -64,6 +64,8 @@ Deliberate changes: decision-127 supersedes decision-126 (pin and minimum move t
 Task id: created as PLMCP-144, renumbered to PLMCP-145 because the pypdfium2 task took 144 on another branch at the same time.
 
 DoD #2 and #4 are checked by the PR (required CI checks, squash merge); they stay open in this file because it is committed before the merge.
+
+e2e-latest on this branch (run 52483803742, version 3.6.3): one failure, tests/e2e/test_search.py, an unknown field (nosuchfield:acme) now matches only documents holding every word (#15105), where 3.6.2 matched any; the assertion follows 3.6.3. The query notice ("searched as plain text") stays true. The live contract suite, including the new note author test, passed.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

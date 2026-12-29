@@ -76,7 +76,9 @@ async def test_the_constructs_named_in_notices_are_misread_by_live_paperless(sta
     assert await titles(stack, query="title:invoice || title:note") == set()
     assert await titles(stack, query="!acme") == await titles(stack, query="acme")
     unknown = await titles(stack, query="nosuchfield:acme")
-    assert unknown == await titles(stack, query="nosuchfield OR acme") == {"e2e-public-invoice"}
+    # 3.6.3 (#15105, decision-127) searches an unknown field as one plain text term whose words
+    # are all required; 3.6.2 matched any of them.
+    assert unknown == await titles(stack, query="nosuchfield AND acme") == set()
     assert await titles(stack, query="NOT nosuchfield:*") == both
     assert await titles(stack, query="acme") == {"e2e-public-invoice"}
     # Each is misread, and each is named in a notice.
