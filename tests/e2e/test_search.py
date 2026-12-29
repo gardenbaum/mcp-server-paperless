@@ -85,9 +85,18 @@ async def test_the_constructs_named_in_notices_are_misread_by_live_paperless(sta
     for misread in ("acme Not zebra", "NOT(zebra)", "acme AND", "title: zebra", 'NOT"acme"'):
         assert await titles(stack, query=misread) == set()
         assert query_notices(misread)
-    for included in ("acme&&zebra", "-acme", "!acme", "Title:acme", "NOT -type:*"):
-        assert await titles(stack, query=included) == {"e2e-public-invoice"}
-        assert query_notices(included)
+    # 3.6.3 requires every word of a term the analyzer splits (#15105, decision-127), so glued
+    # words and an unknown field find only documents that hold all of them; 3.6.2 found any.
+    public = {"e2e-public-invoice"}
+    read_as_text: dict[str, set[str]] = {
+        "acme&&zebra": set(),
+        "-acme": public,
+        "!acme": public,
+        "Title:acme": set(),
+        "NOT -type:*": public,
+    }
+    assert {query: await titles(stack, query=query) for query in read_as_text} == read_as_text
+    assert all(query_notices(query) for query in read_as_text)
     assert await titles(stack, query="NOT zebra") == both
     assert await titles(stack, query="acme NOT -zebra") == {"e2e-public-invoice"}
 

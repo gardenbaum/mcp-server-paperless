@@ -5,10 +5,10 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-29T08:39:49Z'
-updated_date: '2026-12-29T09:01:59Z'
+updated_date: '2026-12-29T09:21:14Z'
 field_updated_at:
   status: '2026-12-29T08:40:34.299Z'
-  content: '2026-12-29T09:01:59.699Z'
+  content: '2026-12-29T09:21:14.102Z'
 labels:
   - paperless
   - upstream
@@ -66,6 +66,8 @@ Task id: created as PLMCP-144, renumbered to PLMCP-145 because the pypdfium2 tas
 DoD #2 and #4 are checked by the PR (required CI checks, squash merge); they stay open in this file because it is committed before the merge.
 
 e2e-latest on this branch (run 52483803742, version 3.6.3): one failure, tests/e2e/test_search.py, an unknown field (nosuchfield:acme) now matches only documents holding every word (#15105), where 3.6.2 matched any; the assertion follows 3.6.3. The query notice ("searched as plain text") stays true. The live contract suite, including the new note author test, passed.
+
+Second e2e-latest run (52487023732): the same test, glued words (acme&&zebra) and an unknown field with a capital (Title:acme) now need every word too. The read-as-text cases are compared as one mapping, so a further difference shows every case at once.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
